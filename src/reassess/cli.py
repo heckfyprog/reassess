@@ -1,7 +1,7 @@
-# Main CLI
-
 import argparse
+import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from reassess.engine import analyze_game
@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Stockfish analysis depth (default is %(default)s)",
     )
     parser.add_argument(
-        "-f", "--format", choices=["text", "pgn", "json"], default="text", help="The output format"
+        "-f", "--format", choices=["text", "json", "pgn"], default="text", help="The output format"
     )
     return parser
 
@@ -39,6 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     game_record = to_record_game(game)
     game_analysis = analyze_game(game_record)
 
-    print(game_analysis)
+    if args.format == "text":
+        print(game_analysis)
+    elif args.format == "json":
+        print(json.dumps(asdict(game_analysis), indent=2, ensure_ascii=False))
+    else:
+        print("Format not implemented", file=sys.stderr)
 
     return 0

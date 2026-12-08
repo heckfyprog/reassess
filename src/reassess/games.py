@@ -1,5 +1,3 @@
-# Import/Export games
-
 import io
 from collections.abc import Sequence
 from pathlib import Path
@@ -14,7 +12,7 @@ def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:
     """Load the first game from a PGN string."""
     game = chess.pgn.read_game(io.StringIO(pgn_text))
     if game is None:
-        raise ValueError(f"There is no games in file {pgn_text}")
+        raise ValueError("There is no games in file")
     return game
 
 
