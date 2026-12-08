@@ -1,31 +1,26 @@
 # Import/Export games
 
+import io
 from collections.abc import Sequence
 from pathlib import Path
 
 import chess
 import chess.pgn
 
-from reassess.models import FullMove, GameRecord, Ply
+from reassess.models import FullMove, GameHeaders, GameRecord, Ply
+
+
+def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:
+    """Load the first game from a PGN string."""
+    game = chess.pgn.read_game(io.StringIO(pgn_text))
+    if game is None:
+        raise ValueError(f"There is no games in file {pgn_text}")
+    return game
 
 
 def import_game_from_pgn_file(path: Path) -> chess.pgn.Game:
-    """Load the first game from a UTF-8 encoded PGN file
-
-    Args:
-        ""path: Path to the source file.
-        If the file contains multiple games, only the first game will be loaded"
-    Returns:
-          Parsed game tree from 'python-chess'.
-    Raises:
-          ValueError: If the file is empty or contains no valid PGN games.
-          OSError: If the file cannot be opened or read.
-    """
-    with path.open(encoding="utf-8") as f:
-        game = chess.pgn.read_game(f)
-    if game is None:
-        raise ValueError(f"There is no games in file {path}")
-    return game
+    """Load the first game from a UTF-8 encoded PGN file."""
+    return import_game_from_pgn_text(path.read_text(encoding="utf-8"))
 
 
 def group_into_full_moves(plies: Sequence[Ply], start_number: int = 1) -> tuple[FullMove, ...]:
@@ -51,6 +46,38 @@ def group_into_full_moves(plies: Sequence[Ply], start_number: int = 1) -> tuple[
     return tuple(full_moves)
 
 
+def _clean_str(value: str | None) -> str | None:
+    if not value:
+        return None
+    cleaned = value.strip()
+    return None if cleaned in {"", "?", "-"} else cleaned
+
+
+def _parse_elo(value: str | None) -> int | None:
+    cleaned = _clean_str(value)
+    if cleaned is None:
+        return None
+    try:
+        elo = int(cleaned)
+    except ValueError:
+        return None
+    return elo if elo > 0 else None
+
+
+def parse_headers(raw: chess.pgn.Headers) -> GameHeaders:
+    return GameHeaders(
+        white=_clean_str(raw.get("White")),
+        black=_clean_str(raw.get("Black")),
+        white_elo=_parse_elo(raw.get("WhiteElo")),
+        black_elo=_parse_elo(raw.get("BlackElo")),
+        result=_clean_str(raw.get("Result")),
+        event=_clean_str(raw.get("Event")),
+        date=_clean_str(raw.get("Date")),
+        time_control=_clean_str(raw.get("TimeControl")),
+        eco=_clean_str(raw.get("ECO")),
+    )
+
+
 def to_record_game(game: chess.pgn.Game) -> GameRecord:
     """Convert a game tree into an immutable GameRecord.
 
@@ -59,7 +86,7 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
     Returns:
           Normilized 'GameRecord' containing PGN headers and sequential plies.
     """
-    headers = game.headers
+    headers = parse_headers(game.headers)
     board = game.board()
     start_number = board.fullmove_number
     plies: list[Ply] = []
@@ -75,4 +102,8 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
         plies.append(Ply(len(plies) + 1, piece.symbol(), san, move.uci(), fen_before, fen_after))
 
     moves = group_into_full_moves(plies, start_number)
-    return GameRecord(headers=dict(headers), plies=tuple(plies), moves=moves)
+    return GameRecord(headers=headers, plies=tuple(plies), moves=moves)
+
+
+def parse_pgn(pgn_text: str) -> GameRecord:
+    return to_record_game(import_game_from_pgn_text(pgn_text))

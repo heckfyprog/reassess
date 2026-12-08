@@ -92,3 +92,36 @@ class TestRecordGames:
         assert record.moves[0].number == 1
         assert record.moves[0].white_ply is None
         assert record.moves[0].black_ply == record.plies[0]
+
+    def test_read_headers(self):
+        game = chess.pgn.Game()
+        game.headers["White"] = "Player1"
+        game.headers["Black"] = "Player2"
+        game.headers["Result"] = "1-0"
+        game.headers["ECO"] = "A00"
+        game.headers["WhiteElo"] = "1500"
+        game.headers["BlackElo"] = "2000"
+
+        record = to_record_game(game)
+
+        assert record.headers.white == "Player1"
+        assert record.headers.black == "Player2"
+        assert record.headers.result == "1-0"
+        assert record.headers.eco == "A00"
+        assert record.headers.white_elo == 1500
+        assert record.headers.black_elo == 2000
+
+    def test_unusual_headers(self):
+        game = chess.pgn.Game()
+        game.headers["White"] = "?"
+        game.headers["Black"] = "-"
+        game.headers["WhiteElo"] = "?"
+        game.headers["BlackElo"] = "-"
+
+        record = to_record_game(game)
+
+        assert record.headers.white is None
+        assert record.headers.black is None
+        assert record.headers.eco is None
+        assert record.headers.white_elo is None
+        assert record.headers.black_elo is None

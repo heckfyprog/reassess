@@ -1,10 +1,7 @@
-import chess
-import chess.engine
-
 from reassess.models import GameAnalysis, GameRecord, PlyAnalysis
 
 
-def evaluate_accuracy(plies: tuple[PlyAnalysis, ...], ) -> float:
+def evaluate_accuracy(plies: tuple[PlyAnalysis, ...]) -> float:
     result = 0.0
     return result
 
@@ -23,7 +20,7 @@ def analyze_game(record: GameRecord) -> GameAnalysis:
         mainline=record,
         ply_analyses=tuple(ply_analysis),
         white_accuracy=white_accuracy,
-        black_accuracy=black_accuracy
+        black_accuracy=black_accuracy,
     )
 
     return game_analysis

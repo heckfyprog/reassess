@@ -23,8 +23,21 @@ class FullMove:
 
 
 @dataclass(frozen=True)
+class GameHeaders:
+    white: str | None = None
+    black: str | None = None
+    white_elo: int | None = None
+    black_elo: int | None = None
+    result: str | None = None
+    event: str | None = None
+    date: str | None = None
+    time_control: str | None = None
+    eco: str | None = None
+
+
+@dataclass(frozen=True)
 class GameRecord:
-    headers: dict[str, str]
+    headers: GameHeaders
     plies: tuple[Ply, ...]
     moves: tuple[FullMove, ...]
 
