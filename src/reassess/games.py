@@ -86,7 +86,7 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
     """
     headers = parse_headers(game.headers)
     board = game.board()
-    start_number = board.fullmove_number
+    # start_number = board.fullmove_number
     plies: list[Ply] = []
 
     for node in game.mainline():
@@ -99,8 +99,8 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
         fen_after = board.fen()
         plies.append(Ply(len(plies) + 1, piece.symbol(), san, move.uci(), fen_before, fen_after))
 
-    moves = group_into_full_moves(plies, start_number)
-    return GameRecord(headers=headers, plies=tuple(plies), moves=moves)
+    # moves = group_into_full_moves(plies, start_number)
+    return GameRecord(headers=headers, plies=tuple(plies))
 
 
 def parse_pgn(pgn_text: str) -> GameRecord:

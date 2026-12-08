@@ -88,11 +88,6 @@ class TestRecordGames:
         assert record.plies[0].san == "e5"
         assert record.plies[0].piece == "p"
 
-        assert len(record.moves) == 1
-        assert record.moves[0].number == 1
-        assert record.moves[0].white_ply is None
-        assert record.moves[0].black_ply == record.plies[0]
-
     def test_read_headers(self):
         game = chess.pgn.Game()
         game.headers["White"] = "Player1"

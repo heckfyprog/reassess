@@ -1,4 +1,4 @@
-from reassess.models import GameAnalysis, GameRecord, PlyAnalysis
+from reassess.models import GameAnalysis, GameRecord, MoveClass, PlyAnalysis
 
 
 def evaluate_accuracy(plies: tuple[PlyAnalysis, ...]) -> float:
@@ -10,8 +10,8 @@ def analyze_game(record: GameRecord) -> GameAnalysis:
 
     ply_analysis: list[PlyAnalysis] = []
 
-    for ply in record.plies:
-        ply_analysis.append(PlyAnalysis(ply, "0", "0", 0, "!"))
+    for _ply in record.plies:
+        ply_analysis.append(PlyAnalysis(_ply.number, "0", "0", 0, 0, 0.0, 0.0, MoveClass.GOOD))
 
     white_accuracy = evaluate_accuracy(tuple(ply_analysis))
     black_accuracy = evaluate_accuracy(tuple(ply_analysis))

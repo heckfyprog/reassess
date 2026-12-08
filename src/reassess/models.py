@@ -1,4 +1,17 @@
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class MoveClass(StrEnum):
+    BRILLIANT = "brilliant"
+    GREAT = "great"
+    EXCELLENT = "excellent"
+    GOOD = "good"
+    BOOK = "book"
+    FORCED = "forced"
+    INACCURACY = "inaccuracy"
+    MISSTAKE = "misstake"
+    BLUNDER = "blunder"
 
 
 @dataclass(frozen=True)
@@ -39,16 +52,18 @@ class GameHeaders:
 class GameRecord:
     headers: GameHeaders
     plies: tuple[Ply, ...]
-    moves: tuple[FullMove, ...]
 
 
 @dataclass(frozen=True)
 class PlyAnalysis:
-    ply: Ply
+    ply_number: int
     eval_before: str
     eval_after: str
     cp_loss: int
-    classification: str
+    win_loss: int
+    refutation_prob: float
+    practical_loss: float
+    classification: MoveClass | None = None
 
 
 @dataclass(frozen=True)
