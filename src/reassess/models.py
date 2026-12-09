@@ -10,14 +10,14 @@ class MoveClass(StrEnum):
     BOOK = "book"
     FORCED = "forced"
     INACCURACY = "inaccuracy"
-    MISSTAKE = "misstake"
+    MISTAKE = "mistake"
     BLUNDER = "blunder"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Ply:
     number: int
-    piece: str  # Standart chess notation
+    piece: str
     san: str
     uci: str
     fen_before: str
@@ -28,14 +28,7 @@ class Ply:
         return self.piece.isupper()
 
 
-@dataclass(frozen=True)
-class FullMove:
-    number: int
-    white_ply: Ply | None
-    black_ply: Ply | None
-
-
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class GameHeaders:
     white: str | None = None
     black: str | None = None
@@ -48,27 +41,58 @@ class GameHeaders:
     eco: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class GameRecord:
     headers: GameHeaders
     plies: tuple[Ply, ...]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
+class StockfishLayer:
+    ply_number: int
+    eval_before: int
+    eval_after: int
+    cp_loss: int
+    win_loss: float
+
+
+@dataclass(frozen=True, slots=True)
+class MaiaLayer:
+    ply_number: int
+    opponent_elo: int | None
+    refutation_prob: float
+
+
+@dataclass(frozen=True, slots=True)
+class ImbalanceNote:
+    kind: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class ImbalanceLayer:
+    ply_number: int
+    notes: tuple[ImbalanceNote, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class PlyAnalysis:
     ply_number: int
-    eval_before: str
-    eval_after: str
-    cp_loss: int
-    win_loss: int
-    refutation_prob: float
+    engine: StockfishLayer | None
+    human: MaiaLayer | None
+    imbalances: ImbalanceLayer | None
     practical_loss: float
-    classification: MoveClass | None = None
+    classification: MoveClass
+    comment: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class GameAnalysis:
     mainline: GameRecord
     ply_analyses: tuple[PlyAnalysis, ...]
     white_accuracy: float
     black_accuracy: float
+
+    @property
+    def comments(self) -> tuple[PlyAnalysis, ...]:
+        return tuple(p for p in self.ply_analyses if p.comment is not None)

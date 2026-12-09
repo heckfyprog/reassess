@@ -1,11 +1,10 @@
 import io
-from collections.abc import Sequence
 from pathlib import Path
 
 import chess
 import chess.pgn
 
-from reassess.models import FullMove, GameHeaders, GameRecord, Ply
+from reassess.models import GameHeaders, GameRecord, Ply
 
 
 def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:
@@ -19,29 +18,6 @@ def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:
 def import_game_from_pgn_file(path: Path) -> chess.pgn.Game:
     """Load the first game from a UTF-8 encoded PGN file."""
     return import_game_from_pgn_text(path.read_text(encoding="utf-8"))
-
-
-def group_into_full_moves(plies: Sequence[Ply], start_number: int = 1) -> tuple[FullMove, ...]:
-    """Group plies into full moves (white + black pair).
-
-    Handles games started with Black's move and an unfinished last move.
-    """
-    full_moves: list[FullMove] = []
-    number = start_number
-    i = 0
-
-    if plies and not plies[0].is_white:
-        full_moves.append(FullMove(number, None, plies[0]))
-        number += 1
-        i = 1
-
-    while i < len(plies):
-        black = plies[i + 1] if i + 1 < len(plies) else None
-        full_moves.append(FullMove(number, plies[i], black))
-        number += 1
-        i += 2
-
-    return tuple(full_moves)
 
 
 def _clean_str(value: str | None) -> str | None:
@@ -86,7 +62,6 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
     """
     headers = parse_headers(game.headers)
     board = game.board()
-    # start_number = board.fullmove_number
     plies: list[Ply] = []
 
     for node in game.mainline():
@@ -99,7 +74,6 @@ def to_record_game(game: chess.pgn.Game) -> GameRecord:
         fen_after = board.fen()
         plies.append(Ply(len(plies) + 1, piece.symbol(), san, move.uci(), fen_before, fen_after))
 
-    # moves = group_into_full_moves(plies, start_number)
     return GameRecord(headers=headers, plies=tuple(plies))
 
 

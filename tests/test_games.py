@@ -2,8 +2,7 @@ import chess
 import chess.pgn
 import pytest
 
-from reassess.games import group_into_full_moves, import_game_from_pgn_file, to_record_game
-from reassess.models import Ply
+from reassess.games import import_game_from_pgn_file, to_record_game
 
 
 class TestImportGames:
@@ -37,41 +36,6 @@ class TestImportGames:
         assert game.headers["Black"] == "Player2"
         assert game.headers["Result"] == "1-0"
         assert [move.uci() for move in game.mainline_moves()] == ["e2e4", "e7e5", "g1f3", "b8c6"]
-
-
-class TestGroupIntoFullMoves:
-    @staticmethod
-    def make_ply(number: int, piece: str = "P", san: str = "e4", uci: str = "e2e4") -> Ply:
-        return Ply(number, piece, san, uci, "fen_before", "fen_after")
-
-    def test_missing_moves_game(self):
-        plies: list[Ply] = []
-        full_moves = group_into_full_moves(plies)
-        assert len(full_moves) == 0
-
-    def test_unfinished_last_move(self):
-        plies: list[Ply] = []
-        plies.append(self.make_ply(1))
-        full_moves = group_into_full_moves(plies)
-        assert len(full_moves) == 1
-        assert full_moves[0].number == 1
-        assert full_moves[0].black_ply is None
-
-    def test_black_moves_first(self):
-        plies: list[Ply] = [
-            (self.make_ply(1, "p", "e5", "e7e5")),
-            (self.make_ply(2, "P", "Nf3", "g1f3")),
-            (self.make_ply(3, "p", "Nc6", "b8c6")),
-        ]
-        full_moves = group_into_full_moves(plies)
-
-        assert full_moves[0].number == 1
-        assert full_moves[0].white_ply is None
-        assert full_moves[0].black_ply == plies[0]
-
-        assert full_moves[1].number == 2
-        assert full_moves[1].white_ply == plies[1]
-        assert full_moves[1].black_ply == plies[2]
 
 
 class TestRecordGames:
