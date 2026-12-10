@@ -54,6 +54,7 @@ class StockfishLayer:
     eval_after: int
     cp_loss: int
     win_loss: float
+    refuting_moves: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

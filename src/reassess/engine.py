@@ -3,13 +3,79 @@ from reassess.maia import analyze_maia
 from reassess.models import GameAnalysis, GameRecord, MoveClass, PlyAnalysis
 from reassess.stockfish import analyze_stockfish
 
+DEFAULT_ELO = 1500
 
-def analyze_game(record: GameRecord) -> GameAnalysis:
+MAIA_5M_CURVE: tuple[tuple[int, float], ...] = (
+    (600, 0.463),
+    (800, 0.484),
+    (1000, 0.518),
+    (1200, 0.535),
+    (1400, 0.547),
+    (1600, 0.556),
+    (1800, 0.563),
+    (2000, 0.572),
+    (2200, 0.582),
+    (2300, 0.589),
+    (2400, 0.586),
+    (2600, 0.581),
+    (2800, 0.553),
+    (2900, 0.513),
+)
+
+
+def maia_weight(elo: int | None) -> float:
+    rating = elo if elo is not None else DEFAULT_ELO
+
+    if rating <= MAIA_5M_CURVE[0][0]:
+        return MAIA_5M_CURVE[0][1]
+    if rating >= MAIA_5M_CURVE[-1][0]:
+        return MAIA_5M_CURVE[-1][1]
+
+    for (r1, w1), (r2, w2) in zip(MAIA_5M_CURVE, MAIA_5M_CURVE[1:], strict=False):
+        if r1 <= rating <= r2:
+            t = (rating - r1) / (r2 - r1)
+            return round(w1 + t * (w2 - w1), 4)
+
+    return MAIA_5M_CURVE[0][1]
+
+
+def calc_practical_loss(
+    win_loss: float,
+    refutation_prob: float | None,
+    opponent_elo: int | None,
+) -> float:
+    if win_loss <= 0.0:
+        return 0.0
+    if refutation_prob is None:
+        return round(win_loss, 2)
+
+    w_maia = maia_weight(opponent_elo)
+    p = max(0.0, min(1.0, refutation_prob))
+    multiplier = (1.0 - w_maia) + w_maia * p
+    return round(win_loss * multiplier, 2)
+
+
+def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
+    if is_forced:
+        return MoveClass.FORCED
+    if practical_loss >= 15.0:
+        return MoveClass.BLUNDER
+    if practical_loss >= 10.0:
+        return MoveClass.MISTAKE
+    if practical_loss >= 5.0:
+        return MoveClass.INACCURACY
+    return MoveClass.GOOD
+
+
+def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
 
     ply_analysis: list[PlyAnalysis] = []
 
-    sf_layer = analyze_stockfish(record)
-    maia_layer = analyze_maia(record)
+    sf_layer = analyze_stockfish(record, depth=depth)
+
+    refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
+
+    maia_layer = analyze_maia(record, refuting_by_ply=refuting_by_ply)
     imb_layer = analyze_imbalances(record)
 
     for i, ply in enumerate(record.plies):
@@ -17,14 +83,26 @@ def analyze_game(record: GameRecord) -> GameAnalysis:
         maia = maia_layer[i] if i < len(maia_layer) else None
         imbs = imb_layer[i] if i < len(imb_layer) else None
 
+        opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
+        if sf is not None:
+            practical_loss = calc_practical_loss(
+                sf.win_loss,
+                maia.refutation_prob if maia is not None else None,
+                opp_elo,
+            )
+            classification = classify_move(practical_loss)
+        else:
+            practical_loss = 0.0
+            classification = MoveClass.GOOD
+
         ply_analysis.append(
             PlyAnalysis(
                 ply_number=ply.number,
                 engine=sf,
                 human=maia,
                 imbalances=imbs,
-                practical_loss=0.0,
-                classification=MoveClass.GOOD,
+                practical_loss=practical_loss,
+                classification=classification,
                 comment=None,
             )
         )
