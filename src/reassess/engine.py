@@ -12,10 +12,10 @@ def analyze_game(record: GameRecord) -> GameAnalysis:
     maia_layer = analyze_maia(record)
     imb_layer = analyze_imbalances(record)
 
-    for ply, sf, maia, imbs in zip(record.plies, sf_layer, maia_layer, imb_layer, strict=False):
-        _practical_loss = 0.0
-        _move_classification = MoveClass.GOOD
-        _commentary = "good"
+    for i, ply in enumerate(record.plies):
+        sf = sf_layer[i] if i < len(sf_layer) else None
+        maia = maia_layer[i] if i < len(maia_layer) else None
+        imbs = imb_layer[i] if i < len(imb_layer) else None
 
         ply_analysis.append(
             PlyAnalysis(
@@ -23,9 +23,9 @@ def analyze_game(record: GameRecord) -> GameAnalysis:
                 engine=sf,
                 human=maia,
                 imbalances=imbs,
-                practical_loss=_practical_loss,
-                classification=_move_classification,
-                comment=_commentary,
+                practical_loss=0.0,
+                classification=MoveClass.GOOD,
+                comment=None,
             )
         )
 
