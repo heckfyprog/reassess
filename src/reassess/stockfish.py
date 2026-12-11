@@ -7,7 +7,7 @@ from reassess.models import GameRecord, StockfishLayer
 
 STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
 MATE_SCORE = 10000
-MIN_CANDIDATE_WIN_LOSS = 3.0
+MIN_CANDIDATE_WIN_LOSS = 1.0
 
 
 def cp_to_win_percent(cp_white: int) -> float:

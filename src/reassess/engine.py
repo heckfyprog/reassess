@@ -1,9 +1,7 @@
 from reassess.imbalances import analyze_imbalances
 from reassess.maia import analyze_maia
-from reassess.models import GameAnalysis, GameRecord, MoveClass, PlyAnalysis
+from reassess.models import DEFAULT_ELO, GameAnalysis, GameRecord, MoveClass, PlyAnalysis
 from reassess.stockfish import analyze_stockfish
-
-DEFAULT_ELO = 1500
 
 MAIA_5M_CURVE: tuple[tuple[int, float], ...] = (
     (600, 0.463),
@@ -77,7 +75,11 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
 
     refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
 
-    maia_layer = analyze_maia(record, refuting_by_ply=refuting_by_ply)
+    try:
+        maia_layer = analyze_maia(record, refuting_by_ply=refuting_by_ply)
+    except ImportError:
+        maia_layer = ()
+
     imb_layer = analyze_imbalances(record)
 
     for i, ply in enumerate(record.plies):

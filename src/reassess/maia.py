@@ -5,10 +5,9 @@ from typing import Any
 
 import chess
 
-from reassess.models import GameRecord, MaiaLayer
+from reassess.models import DEFAULT_ELO, GameRecord, MaiaLayer
 
 MODEL_NAME = "maia3-5m"
-DEFAULT_ELO = 1500
 
 
 @dataclass(frozen=True, slots=True)

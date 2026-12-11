@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Stockfish analysis depth (default is %(default)s)",
     )
     parser.add_argument(
-        "-f", "--format", choices=["text", "json", "pgn"], default="text", help="The output format"
+        "-f", "--format", choices=["text", "json"], default="text", help="The output format"
     )
     return parser
 

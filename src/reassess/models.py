@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+DEFAULT_ELO = 1500
+
 
 class MoveClass(StrEnum):
     GREAT = "great"

@@ -12,6 +12,8 @@ def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:
     game = chess.pgn.read_game(io.StringIO(pgn_text))
     if game is None:
         raise ValueError("There is no games in file")
+    if game.errors:
+        raise ValueError("There are errors in file")
     return game
 
 
