@@ -21,7 +21,6 @@ def count_material(board: chess.Board) -> int:
 
 
 def analyze_material(board_before: chess.Board, board_after: chess.Board) -> ImbalanceNote | None:
-    category = ImbalanceCategory.MATERIAL
 
     delta = count_material(board_after) - count_material(board_before)
     if board_before.turn == chess.BLACK:
@@ -38,9 +37,11 @@ def analyze_material(board_before: chess.Board, board_after: chess.Board) -> Imb
         impact = ImbalanceImpact.NEGATIVE
         description = f"Lose material ({delta})"
 
-    return ImbalanceNote(
-        category=category,
+    note = ImbalanceNote(
+        category=ImbalanceCategory.MATERIAL,
         code=code,
         impact=impact,
         description=description,
     )
+
+    return note
