@@ -64,7 +64,9 @@ def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
         return MoveClass.MISTAKE
     if practical_loss >= 5.0:
         return MoveClass.INACCURACY
-    return MoveClass.GOOD
+    if practical_loss >= 1.0:
+        return MoveClass.GOOD
+    return MoveClass.GREAT
 
 
 def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:

@@ -3,11 +3,8 @@ from enum import StrEnum
 
 
 class MoveClass(StrEnum):
-    BRILLIANT = "brilliant"
     GREAT = "great"
-    EXCELLENT = "excellent"
     GOOD = "good"
-    BOOK = "book"
     FORCED = "forced"
     INACCURACY = "inaccuracy"
     MISTAKE = "mistake"
@@ -64,16 +61,35 @@ class MaiaLayer:
     refutation_prob: float
 
 
+class ImbalanceImpact(StrEnum):
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
+    NEUTRAL = "neutral"
+
+
+class ImbalanceCategory(StrEnum):
+    MATERIAL = "material"
+    MINOR_PIECES = "minor_pieces"
+    PAWN_STRUCTURE = "pawn_structure"
+    SPACE = "space"
+    FILES_SQUARES = "file_squares"
+    KING_SAFETY = "king_safety"
+    DEVELOPMENT = "development"
+    INITIATIVE = "initiative"
+
+
 @dataclass(frozen=True, slots=True)
 class ImbalanceNote:
-    kind: str
-    description: str
+    category: ImbalanceCategory
+    code: str
+    impact: ImbalanceImpact
+    description: str | None
 
 
 @dataclass(frozen=True, slots=True)
 class ImbalanceLayer:
     ply_number: int
-    notes: tuple[ImbalanceNote, ...]
+    notes: tuple[ImbalanceNote, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

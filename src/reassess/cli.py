@@ -36,8 +36,12 @@ def main(argv: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
 
+    depth = 12
+    if args.depth > 0:
+        depth = args.depth
+
     game_record = to_record_game(game)
-    game_analysis = analyze_game(game_record)
+    game_analysis = analyze_game(game_record, depth)
 
     if args.format == "text":
         print(game_analysis)
