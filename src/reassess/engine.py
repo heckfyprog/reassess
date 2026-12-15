@@ -56,13 +56,13 @@ def calc_practical_loss(
 def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
     if is_forced:
         return MoveClass.FORCED
-    if practical_loss >= 15.0:
+    if practical_loss >= 20.0:
         return MoveClass.BLUNDER
     if practical_loss >= 10.0:
         return MoveClass.MISTAKE
     if practical_loss >= 5.0:
         return MoveClass.INACCURACY
-    if practical_loss >= 1.0:
+    if practical_loss >= 0.5:
         return MoveClass.GOOD
     return MoveClass.GREAT
 

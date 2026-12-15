@@ -8,6 +8,7 @@ from reassess.models import GameRecord, StockfishLayer
 STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
 MATE_SCORE = 10000
 MIN_CANDIDATE_WIN_LOSS = 1.0
+REFUTATION_KEEP_RATIO = 0.7
 
 
 def cp_to_win_percent(cp_white: int) -> float:
@@ -27,16 +28,45 @@ def calc_losses(eval_before: int, eval_after: int, white: bool) -> tuple[int, fl
     return cp_loss, win_loss
 
 
-def _eval_fen(
-    sf: chess.engine.SimpleEngine, fen: str, limit: chess.engine.Limit
-) -> tuple[int, str | None]:
-
+def _eval_fen(sf: chess.engine.SimpleEngine, fen: str, limit: chess.engine.Limit) -> int:
     info = sf.analyse(chess.Board(fen), limit)
     pov_score = info.get("score")
     score = pov_score.white().score(mate_score=MATE_SCORE) if pov_score is not None else None
-    pv = info.get("pv", [])
-    best_reply = pv[0].uci() if pv else None
-    return (score if score is not None else 0), best_reply
+    return score if score is not None else 0
+
+
+def _find_refuting_moves(
+    sf: chess.engine.SimpleEngine,
+    fen_after: str,
+    eval_before: int,
+    win_loss: float,
+    is_white: bool,
+    limit: chess.engine.Limit,
+    multipv: int = 3,
+) -> tuple[str, ...]:
+    board = chess.Board(fen_after)
+    if board.is_game_over():
+        return ()
+
+    infos = sf.analyse(board, limit, multipv=multipv)
+    min_line_loss = win_loss * REFUTATION_KEEP_RATIO
+    refuting: list[str] = []
+
+    for info in infos:
+        pov_score = info.get("score")
+        pv = info.get("pv")
+        if pov_score is None or not pv:
+            continue
+
+        cp_white = pov_score.white().score(mate_score=MATE_SCORE)
+        if cp_white is None:
+            continue
+
+        _, line_win_loss = calc_losses(eval_before, cp_white, is_white)
+        if line_win_loss >= min_line_loss:
+            refuting.append(pv[0].uci())
+
+    return tuple(refuting)
 
 
 def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer, ...]:
@@ -47,15 +77,17 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
     limit = chess.engine.Limit(depth=depth)
 
     with chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH) as sf:
-        eval_before, _ = _eval_fen(sf, game.plies[0].fen_before, limit)
+        eval_before = _eval_fen(sf, game.plies[0].fen_before, limit)
 
         for ply in game.plies:
-            eval_after, best_reply = _eval_fen(sf, ply.fen_after, limit)
+            eval_after = _eval_fen(sf, ply.fen_after, limit)
             cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
 
             refuting = (
-                (best_reply,)
-                if win_loss >= MIN_CANDIDATE_WIN_LOSS and best_reply is not None
+                _find_refuting_moves(
+                    sf, ply.fen_after, eval_before, win_loss, ply.is_white, limit
+                )
+                if win_loss >= MIN_CANDIDATE_WIN_LOSS
                 else ()
             )
 

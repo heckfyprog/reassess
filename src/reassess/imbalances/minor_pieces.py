@@ -66,7 +66,7 @@ def analyze_minor_pieces(
 ) -> list[ImbalanceNote]:
     mover = board_before.turn
 
-    bishops_analysis = analyze_bishops(board_before, mover)
+    bishops_analysis = analyze_bishops(board_after, mover)
 
     notes: list[ImbalanceNote] = []
 
