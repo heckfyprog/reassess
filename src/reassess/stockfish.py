@@ -84,9 +84,7 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
             cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
 
             refuting = (
-                _find_refuting_moves(
-                    sf, ply.fen_after, eval_before, win_loss, ply.is_white, limit
-                )
+                _find_refuting_moves(sf, ply.fen_after, eval_before, win_loss, ply.is_white, limit)
                 if win_loss >= MIN_CANDIDATE_WIN_LOSS
                 else ()
             )
