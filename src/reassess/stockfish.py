@@ -43,20 +43,24 @@ def _find_refuting_moves(
     is_white: bool,
     limit: chess.engine.Limit,
     multipv: int = 3,
-) -> tuple[str, ...]:
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
     board = chess.Board(fen_after)
     if board.is_game_over():
-        return ()
+        return (), ()
 
     infos = sf.analyse(board, limit, multipv=multipv)
     min_line_loss = win_loss * REFUTATION_KEEP_RATIO
     refuting: list[str] = []
+    best_pv: tuple[str, ...] = ()
 
-    for info in infos:
+    for idx, info in enumerate(infos):
         pov_score = info.get("score")
         pv = info.get("pv")
         if pov_score is None or not pv:
             continue
+
+        if idx == 0:
+            best_pv = tuple(m.uci() for m in pv)
 
         cp_white = pov_score.white().score(mate_score=MATE_SCORE)
         if cp_white is None:
@@ -66,7 +70,7 @@ def _find_refuting_moves(
         if line_win_loss >= min_line_loss:
             refuting.append(pv[0].uci())
 
-    return tuple(refuting)
+    return tuple(refuting), best_pv
 
 
 def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer, ...]:
@@ -83,10 +87,10 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
             eval_after = _eval_fen(sf, ply.fen_after, limit)
             cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
 
-            refuting = (
+            refuting, best_pv = (
                 _find_refuting_moves(sf, ply.fen_after, eval_before, win_loss, ply.is_white, limit)
                 if win_loss >= MIN_CANDIDATE_WIN_LOSS
-                else ()
+                else ((), ())
             )
 
             analysis.append(
@@ -97,6 +101,7 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
                     cp_loss=cp_loss,
                     win_loss=win_loss,
                     refuting_moves=refuting,
+                    best_pv=best_pv,
                 )
             )
             eval_before = eval_after

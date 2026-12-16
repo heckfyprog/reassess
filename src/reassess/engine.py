@@ -1,7 +1,25 @@
+import chess
+
 from reassess.imbalances import analyze_imbalances
+from reassess.imbalances.pipeline import detect_window_imbalances
 from reassess.maia import analyze_maia
-from reassess.models import DEFAULT_ELO, GameAnalysis, GameRecord, MoveClass, PlyAnalysis
+from reassess.models import (
+    DEFAULT_ELO,
+    GameAnalysis,
+    GameRecord,
+    ImbalanceImpact,
+    ImbalanceLayer,
+    ImbalanceNote,
+    MoveClass,
+    PlyAnalysis,
+)
 from reassess.stockfish import analyze_stockfish
+
+BADMOVE_CLASSES: tuple[MoveClass, ...] = (
+    MoveClass.INACCURACY,
+    MoveClass.MISTAKE,
+    MoveClass.BLUNDER,
+)
 
 MAIA_5M_CURVE: tuple[tuple[int, float], ...] = (
     (600, 0.463),
@@ -67,12 +85,49 @@ def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
     return MoveClass.GREAT
 
 
-def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
+def _flip_impact(impact: ImbalanceImpact) -> ImbalanceImpact:
+    if impact == ImbalanceImpact.POSITIVE:
+        return ImbalanceImpact.NEGATIVE
+    if impact == ImbalanceImpact.NEGATIVE:
+        return ImbalanceImpact.POSITIVE
+    return ImbalanceImpact.NEUTRAL
 
+
+def _detect_refutation_notes(
+    fen_after: str,
+    best_pv: tuple[str, ...],
+) -> tuple[ImbalanceNote, ...]:
+    if not best_pv:
+        return ()
+
+    board_start = chess.Board(fen_after)
+    board_end = board_start.copy()
+
+    for idx, uci in enumerate(best_pv):
+        move = chess.Move.from_uci(uci)
+        if move not in board_end.legal_moves:
+            break
+        is_tactical = board_end.is_capture(move) or move.promotion is not None
+        if idx > 0 and not is_tactical:
+            break
+        board_end.push(move)
+
+    raw_notes = detect_window_imbalances(board_start, board_end)
+    return tuple(
+        ImbalanceNote(
+            category=note.category,
+            code=f"allows_{note.code}",
+            impact=_flip_impact(note.impact),
+            details=note.details,
+        )
+        for note in raw_notes
+    )
+
+
+def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
     ply_analysis: list[PlyAnalysis] = []
 
     sf_layer = analyze_stockfish(record, depth=depth)
-
     refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
 
     try:
@@ -85,7 +140,7 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
     for i, ply in enumerate(record.plies):
         sf = sf_layer[i] if i < len(sf_layer) else None
         maia = maia_layer[i] if i < len(maia_layer) else None
-        imbs = imb_layer[i] if i < len(imb_layer) else None
+        base_imbs = imb_layer[i] if i < len(imb_layer) else ImbalanceLayer(ply_number=ply.number)
 
         opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
         if sf is not None:
@@ -99,6 +154,17 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
             practical_loss = 0.0
             classification = MoveClass.GOOD
 
+        ref_notes = (
+            _detect_refutation_notes(ply.fen_after, sf.best_pv)
+            if sf is not None and classification in BADMOVE_CLASSES
+            else ()
+        )
+        imbs = ImbalanceLayer(
+            ply_number=ply.number,
+            notes=base_imbs.notes,
+            refutation_notes=ref_notes,
+        )
+
         ply_analysis.append(
             PlyAnalysis(
                 ply_number=ply.number,
@@ -111,14 +177,9 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
             )
         )
 
-    white_accuracy = 0.0
-    black_accuracy = 0.0
-
-    game_analysis = GameAnalysis(
+    return GameAnalysis(
         mainline=record,
         ply_analyses=tuple(ply_analysis),
-        white_accuracy=white_accuracy,
-        black_accuracy=black_accuracy,
+        white_accuracy=0.0,
+        black_accuracy=0.0,
     )
-
-    return game_analysis

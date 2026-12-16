@@ -54,6 +54,7 @@ class StockfishLayer:
     cp_loss: int
     win_loss: float
     refuting_moves: tuple[str, ...] = ()
+    best_pv: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,18 +81,22 @@ class ImbalanceCategory(StrEnum):
     INITIATIVE = "initiative"
 
 
+ImbalanceDetailValue = int | str | bool
+
+
 @dataclass(frozen=True, slots=True)
 class ImbalanceNote:
     category: ImbalanceCategory
     code: str
     impact: ImbalanceImpact
-    description: str | None
+    details: dict[str, ImbalanceDetailValue] | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ImbalanceLayer:
     ply_number: int
     notes: tuple[ImbalanceNote, ...] = ()
+    refutation_notes: tuple[ImbalanceNote, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

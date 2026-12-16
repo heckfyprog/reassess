@@ -1,24 +1,30 @@
-from dataclasses import dataclass
 from typing import Literal
 
 import chess
 
-from reassess.models import ImbalanceCategory, ImbalanceImpact, ImbalanceNote
+from reassess.models import (
+    ImbalanceCategory,
+    ImbalanceDetailValue,
+    ImbalanceImpact,
+    ImbalanceNote,
+)
 
 CENTRAL_FILES = (2, 3, 4, 5)
-QUEENSIDE_FILES = (0, 1, 2)
-KINGSIDE_FILES = (5, 6, 7)
 BishopType = Literal["good", "bad", "active"]
 BishopColor = Literal["light", "dark"]
+KnightType = Literal["passive", "active", "superior", "winning"]
 CenterType = Literal["open", "semi_open", "closed"]
 
+STRONG_BISHOPS: tuple[BishopType, ...] = ("good", "active")
+STRONG_KNIGHTS: tuple[KnightType, ...] = ("active", "superior", "winning")
 
-@dataclass(frozen=True, slots=True)
-class _SideMinorState:
-    bishops: dict[BishopColor, BishopType]
-    bishop_count: int
-    knight_count: int
-    outposts: frozenset[chess.Square]
+
+def _is_light(square: chess.Square) -> bool:
+    return bool(chess.BB_SQUARES[square] & chess.BB_LIGHT_SQUARES)
+
+
+def _bishop_color(square: chess.Square) -> BishopColor:
+    return "light" if _is_light(square) else "dark"
 
 
 def _center_openness(board: chess.Board) -> CenterType:
@@ -31,10 +37,8 @@ def _center_openness(board: chess.Board) -> CenterType:
             continue
         central_pawns += 1
         r = chess.square_rank(sq)
-        if r < 7:
-            front = chess.square(f, r + 1)
-            if board.piece_at(front) == chess.Piece(chess.PAWN, chess.BLACK):
-                locked_pairs += 1
+        if r < 7 and board.piece_at(chess.square(f, r + 1)) == chess.Piece(chess.PAWN, chess.BLACK):
+            locked_pairs += 1
 
     for sq in board.pieces(chess.PAWN, chess.BLACK):
         if chess.square_file(sq) in CENTRAL_FILES:
@@ -42,55 +46,9 @@ def _center_openness(board: chess.Board) -> CenterType:
 
     if locked_pairs >= 2:
         return "closed"
-    if locked_pairs == 0 and central_pawns < 3:
+    if locked_pairs == 0 and central_pawns <= 3:
         return "open"
     return "semi_open"
-
-
-def _is_light(square: chess.Square) -> bool:
-    return bool(chess.BB_SQUARES[square] & chess.BB_LIGHT_SQUARES)
-
-
-def _is_knight_outpost(
-    board: chess.Board,
-    square: chess.Square,
-    color: chess.Color,
-) -> bool:
-    rank = chess.square_rank(square)
-    if color == chess.WHITE and rank not in (4, 5, 6):
-        return False
-    if color == chess.BLACK and rank not in (1, 2, 3):
-        return False
-
-    own_pawn = chess.Piece(chess.PAWN, color)
-    defended_by_pawn = any(
-        board.piece_at(att) == own_pawn for att in board.attackers(color, square)
-    )
-    if not defended_by_pawn:
-        return False
-
-    file_idx = chess.square_file(square)
-    adj_files = tuple(f for f in (file_idx - 1, file_idx + 1) if 0 <= f <= 7)
-    for opp_pawn in board.pieces(chess.PAWN, not color):
-        if chess.square_file(opp_pawn) not in adj_files:
-            continue
-        opp_rank = chess.square_rank(opp_pawn)
-        if color == chess.WHITE and opp_rank > rank:
-            return False
-        if color == chess.BLACK and opp_rank < rank:
-            return False
-
-    return True
-
-
-def analyze_knights(board: chess.Board, color: chess.Color):
-    return frozenset(
-        sq for sq in board.pieces(chess.KNIGHT, color) if _is_knight_outpost(board, sq, color)
-    )
-
-
-def _bishop_color(square: chess.Square) -> BishopColor:
-    return "light" if _is_light(square) else "dark"
 
 
 def _classify_bishops(board: chess.Board, color: chess.Color) -> dict[BishopColor, BishopType]:
@@ -108,49 +66,158 @@ def _classify_bishops(board: chess.Board, color: chess.Color) -> dict[BishopColo
     for bishop in board.pieces(chess.BISHOP, color):
         b_color = _bishop_color(bishop)
         same_color_pawns = light_pawns if b_color == "light" else dark_pawns
-        b_type: BishopType = "bad" if same_color_pawns > 4 else "good"
+        if same_color_pawns < 4:
+            b_type: BishopType = "good"
+        else:
+            b_type = "active" if len(board.attacks(bishop)) >= 7 else "bad"
         if b_color not in result or b_type == "bad":
             result[b_color] = b_type
 
     return result
 
 
-def _mutual_bishop_pair(
-    board: chess.Board, mover: chess.Color
-) -> set[tuple[chess.Square, chess.Square]]:
-    pairs: set[tuple[chess.Square, chess.Square]] = set()
-    opp_bishops = board.pieces(chess.BISHOP, not mover)
-    for my_sq in board.pieces(chess.BISHOP, mover):
-        attacks = board.attacks(my_sq)
-        for opp_sq in opp_bishops:
-            if opp_sq in attacks and my_sq in board.attacks(opp_sq):
-                pairs.add((my_sq, opp_sq))
-    return pairs
+def _is_knight_outpost(board: chess.Board, square: chess.Square, color: chess.Color) -> bool:
+    rel_rank = chess.square_rank(square) if color == chess.WHITE else 7 - chess.square_rank(square)
+    if rel_rank not in (3, 4, 5, 6):
+        return False
+
+    own_pawn = chess.Piece(chess.PAWN, color)
+    if not any(board.piece_at(att) == own_pawn for att in board.attackers(color, square)):
+        return False
+
+    file_idx = chess.square_file(square)
+    adj_files = tuple(f for f in (file_idx - 1, file_idx + 1) if 0 <= f <= 7)
+    raw_rank = chess.square_rank(square)
+    for opp_pawn in board.pieces(chess.PAWN, not color):
+        if chess.square_file(opp_pawn) not in adj_files:
+            continue
+        opp_rank = chess.square_rank(opp_pawn)
+        if (color == chess.WHITE and opp_rank > raw_rank) or (
+            color == chess.BLACK and opp_rank < raw_rank
+        ):
+            return False
+
+    return True
 
 
-def analyze_bishops(board: chess.Board, color: chess.Color) -> list[ImbalanceNote]:
-    result: list[ImbalanceNote] = []
+def _classify_knights(board: chess.Board, color: chess.Color) -> dict[chess.Square, KnightType]:
+    result: dict[chess.Square, KnightType] = {}
+    for sq in board.pieces(chess.KNIGHT, color):
+        rel_rank = chess.square_rank(sq) if color == chess.WHITE else 7 - chess.square_rank(sq)
+        outpost = _is_knight_outpost(board, sq, color)
+        if rel_rank <= 3:
+            result[sq] = "superior" if outpost else "passive"
+        elif rel_rank == 4:
+            result[sq] = "superior" if outpost else "active"
+        elif rel_rank == 5:
+            result[sq] = "winning" if outpost else "superior"
+        else:
+            result[sq] = "winning"
     return result
 
 
-def _note(code: str, impact: ImbalanceImpact, description: str) -> ImbalanceNote:
+def _note(
+    code: str,
+    impact: ImbalanceImpact,
+    details: dict[str, ImbalanceDetailValue] | None = None,
+) -> ImbalanceNote:
     return ImbalanceNote(
         category=ImbalanceCategory.MINOR_PIECES,
         code=code,
         impact=impact,
-        description=description,
+        details=details,
     )
 
 
+def _describe_lost_minor(
+    board: chess.Board,
+    color: chess.Color,
+    lost_bishops: list[BishopColor],
+    lost_knights: list[chess.Square],
+) -> tuple[str, str, bool] | None:
+    if len(lost_bishops) == 1 and not lost_knights:
+        b_col = lost_bishops[0]
+        b_type = _classify_bishops(board, color)[b_col]
+        return f"{b_col}_bishop", b_type, b_type in STRONG_BISHOPS
+
+    if len(lost_knights) == 1 and not lost_bishops:
+        k_sq = lost_knights[0]
+        k_type = _classify_knights(board, color)[k_sq]
+        return "knight", k_type, k_type in STRONG_KNIGHTS
+
+    return None
+
+
 def analyze_minor_pieces(
-    board_before: chess.Board, board_after: chess.Board
+    board_before: chess.Board,
+    board_after: chess.Board,
 ) -> list[ImbalanceNote]:
     mover = board_before.turn
-
-    bishops_analysis = analyze_bishops(board_after, mover)
-
+    opponent = not mover
     notes: list[ImbalanceNote] = []
 
-    notes.extend(bishops_analysis)
+    my_b_before = _classify_bishops(board_before, mover)
+    my_b_after = _classify_bishops(board_after, mover)
+    opp_b_before = _classify_bishops(board_before, opponent)
+    opp_b_after = _classify_bishops(board_after, opponent)
+
+    if len(my_b_before) < 2 and len(my_b_after) == 2:
+        notes.append(_note("bishop_pair_gained", ImbalanceImpact.POSITIVE))
+    elif len(my_b_before) == 2 and len(my_b_after) < 2 and len(opp_b_after) == 2:
+        notes.append(_note("bishop_pair_lost", ImbalanceImpact.NEGATIVE))
+    elif len(opp_b_before) == 2 and len(opp_b_after) < 2 and len(my_b_after) == 2:
+        notes.append(_note("won_bishop_pair", ImbalanceImpact.POSITIVE))
+
+    my_k_before = _classify_knights(board_before, mover)
+    my_k_after = _classify_knights(board_after, mover)
+    for sq, k_type in sorted(my_k_after.items()):
+        if sq not in my_k_before and _is_knight_outpost(board_after, sq, mover):
+            notes.append(
+                _note(
+                    "knight_outpost",
+                    ImbalanceImpact.POSITIVE,
+                    {"square": chess.square_name(sq), "knight_type": k_type},
+                )
+            )
+
+    my_lost_b: list[BishopColor] = [c for c in my_b_before if c not in my_b_after]
+    opp_lost_b: list[BishopColor] = [c for c in opp_b_before if c not in opp_b_after]
+    my_lost_k = sorted(
+        board_before.pieces(chess.KNIGHT, mover) - board_after.pieces(chess.KNIGHT, mover)
+    )
+    opp_lost_k = sorted(
+        board_before.pieces(chess.KNIGHT, opponent) - board_after.pieces(chess.KNIGHT, opponent)
+    )
+
+    my_lost = _describe_lost_minor(board_before, mover, my_lost_b, my_lost_k)
+    opp_lost = _describe_lost_minor(board_before, opponent, opp_lost_b, opp_lost_k)
+    if my_lost is None or opp_lost is None:
+        return notes
+
+    my_piece, my_type, my_strong = my_lost
+    opp_piece, opp_type, opp_strong = opp_lost
+    center = _center_openness(board_after)
+    details: dict[str, ImbalanceDetailValue] = {
+        "my_piece": my_piece,
+        "my_type": my_type,
+        "opp_piece": opp_piece,
+        "opp_type": opp_type,
+        "center": center,
+    }
+
+    if not my_strong and opp_strong:
+        notes.append(_note("favorable_minor_trade", ImbalanceImpact.POSITIVE, details))
+    elif my_strong and not opp_strong:
+        notes.append(_note("unfavorable_minor_trade", ImbalanceImpact.NEGATIVE, details))
+    elif my_strong and opp_strong and center == "open":
+        if "bishop" in my_piece and opp_piece == "knight":
+            notes.append(_note("unfavorable_minor_trade", ImbalanceImpact.NEGATIVE, details))
+        elif my_piece == "knight" and "bishop" in opp_piece:
+            notes.append(_note("favorable_minor_trade", ImbalanceImpact.POSITIVE, details))
+    elif not my_strong and not opp_strong and center == "closed":
+        if "bishop" in my_piece and opp_piece == "knight":
+            notes.append(_note("favorable_minor_trade", ImbalanceImpact.POSITIVE, details))
+        elif my_piece == "knight" and "bishop" in opp_piece:
+            notes.append(_note("unfavorable_minor_trade", ImbalanceImpact.NEGATIVE, details))
 
     return notes
