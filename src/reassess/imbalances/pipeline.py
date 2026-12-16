@@ -1,30 +1,62 @@
+from typing import Iterator, Callable
+
 import chess
 
 from reassess.imbalances.material import analyze_material
 from reassess.imbalances.minor_pieces import analyze_minor_pieces
-from reassess.models import GameRecord, ImbalanceLayer, ImbalanceNote
+from reassess.models import GameRecord, ImbalanceLayer, ImbalanceNote, Ply
+
+Detector = Callable[[chess.Board, chess.Board], list[ImbalanceNote]]
+
+DETECTORS: tuple[Detector, ...] = (
+    analyze_material,
+    analyze_minor_pieces,
+)
+
+
+
+def _is_tactical_ply(ply: Ply) -> bool:
+    board = chess.Board(ply.fen_before)
+    move = chess.Move.from_uci(ply.uci)
+    return board.is_capture(move) or move.promotion is not None
+
+
+def _iter_window(plies: tuple[Ply, ...]) -> Iterator[tuple[int, int]]:
+    tactical = [_is_tactical_ply(ply) for ply in plies]
+    total = len(plies)
+    i = 0
+
+    while i < total:
+        end = i
+        if tactical[i]:
+            while end + 1 < total and tactical[end + 1]:
+                end += 1
+        yield i, end
+        i = end + 1
+
+
+def detect_window_imbalances(
+        board_before: chess.Board,
+        board_after: chess.Board,
+) -> tuple[ImbalanceNote, ...]:
+    notes: list[ImbalanceNote] = []
+    for detector in DETECTORS:
+        notes.extend(detector(board_before, board_after))
+    return tuple(notes)
 
 
 def analyze_imbalances(record: GameRecord) -> tuple[ImbalanceLayer, ...]:
-    if not record.plies:
+    plies = record.plies
+    if not plies:
         return ()
+    notes_by_idx: list[tuple[ImbalanceNote, ...]] = [() for _ in plies]
 
-    analysis: list[ImbalanceLayer] = []
+    for start, end in _iter_window(plies):
+        board_before = chess.Board(plies[start].fen_before)
+        board_after = chess.Board(plies[end].fen_after)
+        notes_by_idx[start] = detect_window_imbalances(board_before, board_after)
 
-    for ply in record.plies:
-        board_before = chess.Board(ply.fen_before)
-        board_after = chess.Board(ply.fen_after)
-
-        notes: list[ImbalanceNote] = []
-
-        material_analysis = analyze_material(board_before, board_after)
-        if material_analysis is not None:
-            notes.append(material_analysis)
-
-        minor_pieces_analysis = analyze_minor_pieces(board_before, board_after)
-        notes.extend(minor_pieces_analysis)
-
-        analysis.append(ImbalanceLayer(ply_number=ply.number, notes=tuple(notes)))
-        board_after = board_before
-
-    return tuple(analysis)
+    return tuple(
+        ImbalanceLayer(ply_number=ply.number, notes=notes)
+        for ply, notes in zip(plies, notes_by_idx, strict=True)
+    )

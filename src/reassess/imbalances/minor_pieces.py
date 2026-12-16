@@ -8,7 +8,7 @@ CENTRAL_FILES = (2, 3, 4, 5)
 BISHOP_TYPE = Literal["good", "bad", "active"]
 
 
-def analyzed_knights(board: chess.Board, color: chess.Color):
+def analyze_knights(board: chess.Board, color: chess.Color):
     pass
 
 
@@ -67,6 +67,7 @@ def analyze_minor_pieces(
     mover = board_before.turn
 
     bishops_analysis = analyze_bishops(board_after, mover)
+    knights_analysis = analyze_knights(board_after, mover)
 
     notes: list[ImbalanceNote] = []
 
