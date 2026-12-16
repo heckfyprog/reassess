@@ -11,6 +11,7 @@ from reassess.models import (
     ImbalanceLayer,
     ImbalanceNote,
     MoveClass,
+    Ply,
     PlyAnalysis,
 )
 from reassess.stockfish import analyze_stockfish
@@ -165,7 +166,7 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
             classification = MoveClass.GOOD
 
         ref_notes = (
-            _detect_refutation_notes(ply.fen_after, sf.best_pv)
+            _detect_refutation_notes(ply, sf.best_pv)
             if sf is not None and classification in BADMOVE_CLASSES
             else ()
         )
