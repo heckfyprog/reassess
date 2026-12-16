@@ -94,14 +94,24 @@ def _flip_impact(impact: ImbalanceImpact) -> ImbalanceImpact:
 
 
 def _detect_refutation_notes(
-    fen_after: str,
+    ply: Ply,
     best_pv: tuple[str, ...],
 ) -> tuple[ImbalanceNote, ...]:
     if not best_pv:
         return ()
 
-    board_start = chess.Board(fen_after)
-    board_end = board_start.copy()
+    board_before_ply = chess.Board(ply.fen_before)
+    played_move = chess.Move.from_uci(ply.uci)
+    was_capture = board_before_ply.is_capture(played_move)
+
+    board_after_ply = chess.Board(ply.fen_after)
+    first_reply = chess.Move.from_uci(best_pv[0])
+    if first_reply not in board_after_ply.legal_moves:
+        return ()
+
+    is_recapture = was_capture and first_reply.to_square == played_move.to_square
+    board_start = board_before_ply if is_recapture else board_after_ply
+    board_end = board_after_ply.copy()
 
     for idx, uci in enumerate(best_pv):
         move = chess.Move.from_uci(uci)
