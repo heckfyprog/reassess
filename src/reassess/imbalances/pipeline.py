@@ -1,4 +1,4 @@
-from typing import Iterator, Callable
+from collections.abc import Callable, Iterator
 
 import chess
 
@@ -12,7 +12,6 @@ DETECTORS: tuple[Detector, ...] = (
     analyze_material,
     analyze_minor_pieces,
 )
-
 
 
 def _is_tactical_ply(ply: Ply) -> bool:
@@ -36,8 +35,8 @@ def _iter_window(plies: tuple[Ply, ...]) -> Iterator[tuple[int, int]]:
 
 
 def detect_window_imbalances(
-        board_before: chess.Board,
-        board_after: chess.Board,
+    board_before: chess.Board,
+    board_after: chess.Board,
 ) -> tuple[ImbalanceNote, ...]:
     notes: list[ImbalanceNote] = []
     for detector in DETECTORS:

@@ -1,5 +1,4 @@
 import chess
-from huggingface_hub import list_papers
 
 from reassess.models import ImbalanceCategory, ImbalanceImpact, ImbalanceNote
 
@@ -27,7 +26,7 @@ PROMOTION_PIECES: tuple[chess.PieceType, ...] = (
 )
 
 
-def _piece_counts(board: chess.Board, color:chess.Color) -> dict[chess.PieceType, int]:
+def _piece_counts(board: chess.Board, color: chess.Color) -> dict[chess.PieceType, int]:
     return {pt: len(board.pieces(pt, color)) for pt in PIECE_VALUE}
 
 
@@ -47,8 +46,7 @@ def _note(code: str, impact: ImbalanceImpact, description: str) -> ImbalanceNote
 
 
 def _single_net_piece(
-        net_diff: dict[chess.PieceType, int],
-        expected: int
+    net_diff: dict[chess.PieceType, int], expected: int
 ) -> chess.PieceType | None:
     changed = [pt for pt, diff in net_diff.items() if diff != 0]
     if len(changed) == 1 and net_diff[changed[0]] == expected:
@@ -108,5 +106,9 @@ def analyze_material(board_before: chess.Board, board_after: chess.Board) -> lis
         ]
 
     if net_delta > 0:
-        return [_note("unequal_trade_won", ImbalanceImpact.POSITIVE, f"Favorable trade (+{net_delta})")]
-    return [_note("unequal_tade_lost", ImbalanceImpact.NEGATIVE, f"Unfavorable trade ({net_delta})")]
+        return [
+            _note("unequal_trade_won", ImbalanceImpact.POSITIVE, f"Favorable trade (+{net_delta})")
+        ]
+    return [
+        _note("unequal_tade_lost", ImbalanceImpact.NEGATIVE, f"Unfavorable trade ({net_delta})")
+    ]
