@@ -8,7 +8,7 @@
 - [x] Imbalance detector: **Minor Pieces**
 - [x] CLI with text and JSON output
 - [x] Unit test suite (engine, imbalances, CLI)
-- [ ] Docs
+- [x] Docs
 
 ## Phase 2: Web App Skeleton & Pawn Structure
 - [ ] FastAPI backend
