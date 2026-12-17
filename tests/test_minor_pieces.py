@@ -4,6 +4,7 @@ import pytest
 from reassess.imbalances.minor_pieces import (
     _classify_bishops,
     _classify_knights,
+    _is_active_bishop,
     _is_knight_outpost,
     analyze_minor_pieces,
 )
@@ -34,6 +35,41 @@ class TestBishopPair:
             and n.impact == ImbalanceImpact.POSITIVE
             for n in notes
         )
+
+    @pytest.mark.parametrize(
+        ("fen", "color", "square", "expected"),
+        [
+            # Pins enemy knight on d7 to e8 king (own half, < 6 safe moves)
+            ("4k3/3n4/8/8/B7/1P6/8/4K3 w - - 0 1", chess.WHITE, chess.A4, True),
+            # High mobility on own half (>= 6 safe moves)
+            ("4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", chess.WHITE, chess.C1, True),
+            # Opponent's half with >= 3 safe moves (White)
+            ("4k3/8/8/B7/8/2P5/8/4K3 w - - 0 1", chess.WHITE, chess.A5, True),
+            # Opponent's half with >= 3 safe moves (Black)
+            ("4k3/8/2p5/8/b7/8/8/4K3 b - - 0 1", chess.BLACK, chess.A4, True),
+            # Trapped on own half (< 6 safe moves, no pin)
+            ("4k3/8/8/8/8/8/3P4/2B1K3 w - - 0 1", chess.WHITE, chess.C1, False),
+            # Opponent's half, but < 3 safe moves (b6 covered by c7 pawn)
+            ("4k3/2p5/8/B7/1P6/8/8/4K3 w - - 0 1", chess.WHITE, chess.A5, False),
+        ],
+    )
+    def test_is_active_bishop(
+        self,
+        fen: str,
+        color: chess.Color,
+        square: chess.Square,
+        expected: bool,
+    ) -> None:
+        board = chess.Board(fen)
+        assert _is_active_bishop(board, square, color) is expected
+
+    def test_bad_bishop_promoted_to_active_when_active_criteria_met(self) -> None:
+        # Light bishop on b5 with light-square pawns on c4, e4 (x2), g2 (weight 4 >= 4),
+        # but active on opponent's half -> classified as "active" instead of "bad".
+        fen = "6k1/8/8/1B6/2P1P3/8/6P1/4K3 w - - 0 1"
+        board = chess.Board(fen)
+
+        assert _classify_bishops(board, chess.WHITE) == {"light": "active"}
 
     def test_bishop_pair_lost_when_opponent_keeps_both_bishops(self) -> None:
         # White has B pair (c1, e4), Black has B pair (b7, f8) and knight on c6.
