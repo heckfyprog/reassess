@@ -9,7 +9,7 @@ from reassess.models import (
     ImbalanceNote,
 )
 
-CENTRAL_FILES = (2, 3, 4, 5)
+CENTRAL_FILES = (3, 4)
 BishopType = Literal["good", "bad", "active"]
 BishopColor = Literal["light", "dark"]
 KnightType = Literal["passive", "active", "superior", "winning"]
@@ -51,6 +51,28 @@ def _center_openness(board: chess.Board) -> CenterType:
     return "semi_open"
 
 
+def _is_active_bishop(board: chess.Board, bishop: chess.Square, color: chess.Color) -> bool:
+    opponent = not color
+
+    attacks = board.attacks(bishop)
+    targets = attacks & board.occupied_co[opponent]
+    for sq in targets:
+        if board.is_pinned(opponent, sq) and bishop in board.pin(opponent, sq):
+            return True
+
+    moves = attacks & ~board.occupied_co[color]
+    opp_pawn_attacks = chess.SquareSet()
+    for sq in board.pieces(chess.PAWN, opponent):
+        opp_pawn_attacks |= board.attacks(sq)
+    safe_moves = moves & ~opp_pawn_attacks
+    if len(safe_moves) >= 6:
+        return True
+
+    rank = chess.square_rank(bishop)
+    on_opp_half = rank >= 4 if color == chess.WHITE else rank <= 3
+    return on_opp_half and len(safe_moves) >= 3
+
+
 def _classify_bishops(board: chess.Board, color: chess.Color) -> dict[BishopColor, BishopType]:
     light_pawns = 0
     dark_pawns = 0
@@ -66,10 +88,14 @@ def _classify_bishops(board: chess.Board, color: chess.Color) -> dict[BishopColo
     for bishop in board.pieces(chess.BISHOP, color):
         b_color = _bishop_color(bishop)
         same_color_pawns = light_pawns if b_color == "light" else dark_pawns
+        b_type: BishopType
         if same_color_pawns < 4:
-            b_type: BishopType = "good"
+            b_type = "good"
+        elif _is_active_bishop(board, bishop, color):
+            b_type = "active"
         else:
-            b_type = "active" if len(board.attacks(bishop)) >= 7 else "bad"
+            b_type = "bad"
+
         if b_color not in result or b_type == "bad":
             result[b_color] = b_type
 
