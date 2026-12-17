@@ -1,0 +1,170 @@
+import chess
+import pytest
+
+from reassess import engine
+from reassess.engine import analyze_game, calc_practical_loss, classify_move, maia_weight
+from reassess.games import parse_pgn
+from reassess.models import (
+    DEFAULT_ELO,
+    GameHeaders,
+    GameRecord,
+    ImbalanceCategory,
+    ImbalanceImpact,
+    ImbalanceLayer,
+    ImbalanceNote,
+    MaiaLayer,
+    MoveClass,
+    StockfishLayer,
+)
+
+
+class TestPracticalLossAndClassification:
+    def test_maia_weight_uses_default_when_elo_none(self) -> None:
+        assert maia_weight(None) == maia_weight(DEFAULT_ELO)
+        assert maia_weight(200) == 0.463
+        assert maia_weight(3500) == 0.513
+
+    def test_calc_practical_loss_clamps_and_falls_back(self) -> None:
+        assert calc_practical_loss(0.0, 0.9, 1500) == 0.0
+        assert calc_practical_loss(12.345, None, 1500) == 12.35
+        assert calc_practical_loss(10.0, 1.5, 1200) == 10.0
+
+    @pytest.mark.parametrize(
+        ("loss", "is_forced", "expected"),
+        [
+            (0.0, False, MoveClass.GREAT),
+            (0.49, False, MoveClass.GREAT),
+            (0.5, False, MoveClass.GOOD),
+            (4.99, False, MoveClass.GOOD),
+            (5.0, False, MoveClass.INACCURACY),
+            (10.0, False, MoveClass.MISTAKE),
+            (20.0, False, MoveClass.BLUNDER),
+            (25.0, True, MoveClass.FORCED),
+        ],
+    )
+    def test_classify_move_thresholds(
+        self, loss: float, is_forced: bool, expected: MoveClass
+    ) -> None:
+        assert classify_move(loss, is_forced=is_forced) == expected
+
+
+class TestAnalyzeGameOrchestrator:
+    def test_layer_assembly_and_low_maia_prob_keeps_move_good(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        record = parse_pgn('[WhiteElo "1400"]\n[BlackElo "1200"]\n\n1. e4 e5 *\n')
+
+        sf_layers = (
+            StockfishLayer(
+                ply_number=1,
+                eval_before=20,
+                eval_after=-120,
+                cp_loss=140,
+                win_loss=9.0,
+                refuting_moves=("d7d5",),
+                best_pv=("d7d5",),
+            ),
+            StockfishLayer(
+                ply_number=2,
+                eval_before=-120,
+                eval_after=-120,
+                cp_loss=0,
+                win_loss=0.0,
+            ),
+        )
+        maia_layers = (
+            MaiaLayer(ply_number=1, opponent_elo=1200, refutation_prob=0.05),
+            MaiaLayer(ply_number=2, opponent_elo=1400, refutation_prob=0.0),
+        )
+        imb_layers = (
+            ImbalanceLayer(
+                ply_number=1,
+                notes=(
+                    ImbalanceNote(
+                        category=ImbalanceCategory.MATERIAL,
+                        code="test_note",
+                        impact=ImbalanceImpact.NEUTRAL,
+                    ),
+                ),
+            ),
+            ImbalanceLayer(ply_number=2),
+        )
+
+        captured_refuting: dict[int, tuple[str, ...]] = {}
+
+        def fake_sf(_record: GameRecord, depth: int = 12) -> tuple[StockfishLayer, ...]:
+            assert depth == 8
+            return sf_layers
+
+        def fake_maia(
+            _record: GameRecord, refuting_by_ply: dict[int, tuple[str, ...]] | None = None
+        ) -> tuple[MaiaLayer, ...]:
+            assert refuting_by_ply is not None
+            captured_refuting.update(refuting_by_ply)
+            return maia_layers
+
+        monkeypatch.setattr(engine, "analyze_stockfish", fake_sf)
+        monkeypatch.setattr(engine, "analyze_maia", fake_maia)
+        monkeypatch.setattr(engine, "analyze_imbalances", lambda _rec: imb_layers)
+
+        analysis = analyze_game(record, depth=8)
+
+        assert captured_refuting == {1: ("d7d5",)}
+        assert len(analysis.ply_analyses) == 2
+
+        ply1, ply2 = analysis.ply_analyses
+        assert ply1.engine == sf_layers[0]
+        assert ply1.human == maia_layers[0]
+        assert ply1.imbalances is not None
+        assert ply1.imbalances.notes == imb_layers[0].notes
+        assert ply1.imbalances.refutation_notes == ()
+        # 9.0 * ((1 - 0.535) + 0.535 * 0.05) = 4.43 < 5.0 -> GOOD
+        assert ply1.practical_loss == 4.43
+        assert ply1.classification == MoveClass.GOOD
+
+        assert ply2.practical_loss == 0.0
+        assert ply2.classification == MoveClass.GREAT
+
+    def test_graceful_fallback_when_maia_raises_import_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # White blunders a queen on ply 1 (1. Qh5??), Black's best_pv captures it (Nxh5 or ...g6).
+        board = chess.Board("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 2")
+        record = parse_pgn(
+            f'[FEN "{board.fen()}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n\n2. Nxe5 Qe7 *\n'
+        )
+        # Keep only the first ply for a focused test where best_pv captures material
+        single_ply_record = GameRecord(headers=GameHeaders(), plies=(record.plies[0],))
+
+        sf_layers = (
+            StockfishLayer(
+                ply_number=1,
+                eval_before=50,
+                eval_after=-800,
+                cp_loss=850,
+                win_loss=25.0,
+                refuting_moves=("d8e7",),
+                best_pv=("d8e7", "e5f3", "e7e4"),
+            ),
+        )
+
+        def raise_import_error(*_args: object, **_kwargs: object) -> tuple[MaiaLayer, ...]:
+            raise ImportError("torch not installed")
+
+        monkeypatch.setattr(engine, "analyze_stockfish", lambda _rec, depth=12: sf_layers)
+        monkeypatch.setattr(engine, "analyze_maia", raise_import_error)
+        monkeypatch.setattr(
+            engine,
+            "analyze_imbalances",
+            lambda _rec: (ImbalanceLayer(ply_number=1),),
+        )
+
+        analysis = analyze_game(single_ply_record)
+
+        assert len(analysis.ply_analyses) == 1
+        ply1 = analysis.ply_analyses[0]
+        assert ply1.human is None
+        assert ply1.practical_loss == 25.0
+        assert ply1.classification == MoveClass.BLUNDER
+        assert ply1.imbalances is not None
+        assert ply1.imbalances.notes == ()

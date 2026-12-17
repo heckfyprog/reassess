@@ -2,7 +2,12 @@ import chess
 import chess.pgn
 import pytest
 
-from reassess.games import import_game_from_pgn_file, to_record_game
+from reassess.games import (
+    import_game_from_pgn_file,
+    import_game_from_pgn_text,
+    parse_pgn,
+    to_record_game,
+)
 
 
 class TestImportGames:
@@ -84,3 +89,73 @@ class TestRecordGames:
         assert record.headers.eco is None
         assert record.headers.white_elo is None
         assert record.headers.black_elo is None
+
+    def test_parse_pgn_valid_plies_and_fens(self):
+        pgn_text = (
+            '[Event "Club Match"]\n'
+            '[Date "2025.01.15"]\n'
+            '[White "Alice"]\n'
+            '[Black "Bob"]\n'
+            '[TimeControl "600+5"]\n'
+            '[Result "1-0"]\n\n'
+            "1. e4 e5 2. Nf3 Nc6 1-0\n"
+        )
+
+        record = parse_pgn(pgn_text)
+
+        assert record.headers.event == "Club Match"
+        assert record.headers.date == "2025.01.15"
+        assert record.headers.time_control == "600+5"
+        assert len(record.plies) == 4
+
+        first, second, third, fourth = record.plies
+        assert first.number == 1
+        assert first.piece == "P"
+        assert first.is_white is True
+        assert first.san == "e4"
+        assert first.uci == "e2e4"
+        assert first.fen_before == chess.STARTING_FEN
+        assert second.fen_before == first.fen_after
+        assert second.is_white is False
+        assert second.piece == "p"
+        assert third.fen_before == second.fen_after
+        assert fourth.fen_before == third.fen_after
+        assert fourth.san == "Nc6"
+
+    @pytest.mark.parametrize("bad_elo", ["abc", "0", "-100", ""])
+    def test_non_numeric_or_non_positive_elo_resolves_to_none(self, bad_elo: str):
+        game = chess.pgn.Game()
+        game.headers["WhiteElo"] = bad_elo
+        game.headers["BlackElo"] = bad_elo
+
+        record = to_record_game(game)
+
+        assert record.headers.white_elo is None
+        assert record.headers.black_elo is None
+
+    def test_missing_elo_headers_resolve_to_none(self):
+        record = parse_pgn("1. d4 d5 1/2-1/2\n")
+
+        assert record.headers.white_elo is None
+        assert record.headers.black_elo is None
+
+    def test_pgn_with_comments_and_variations(self):
+        pgn_text = (
+            '[Event "Annotated"]\n\n'
+            "1. e4 {Best by test} e5 (1... c5 2. Nf3) 2. Nf3 {Developing} Nc6 (2... Nf6) *\n"
+        )
+
+        record = parse_pgn(pgn_text)
+
+        assert [ply.san for ply in record.plies] == ["e4", "e5", "Nf3", "Nc6"]
+        assert [ply.number for ply in record.plies] == [1, 2, 3, 4]
+
+    def test_empty_pgn_text_raises_value_error(self):
+        with pytest.raises(ValueError, match="There is no games in file"):
+            import_game_from_pgn_text("   \n  ")
+
+    def test_malformed_pgn_text_raises_value_error(self):
+        malformed_pgn = '[Event "Broken"]\n\n1. e4 e5 2. Qxd8 *\n'
+
+        with pytest.raises(ValueError, match="There are errors in file"):
+            parse_pgn(malformed_pgn)
