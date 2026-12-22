@@ -22,21 +22,6 @@ def _capture_square(ply: Ply) -> chess.Square | None:
     return None
 
 
-def _iter_windows(plies: tuple[Ply, ...]) -> Iterator[tuple[int, int]]:
-    squares = [_capture_square(ply) for ply in plies]
-    total = len(plies)
-    i = 0
-
-    while i < total:
-        end = i
-        sq = squares[i]
-        if sq is not None:
-            while end + 1 < total and squares[end + 1] == sq:
-                end += 1
-        yield i, end
-        i = end + 1
-
-
 def detect_window_imbalances(
     board_before: chess.Board,
     board_after: chess.Board,
@@ -47,17 +32,34 @@ def detect_window_imbalances(
     return tuple(notes)
 
 
-def analyze_imbalances(record: GameRecord) -> tuple[ImbalanceLayer, ...]:
+def get_board_after(board: chess.Board, best_line: tuple[str, ...] | None) -> chess.Board:
+    board = board.copy()
+    if not best_line:
+        return board
+
+    for m in best_line:
+        move = chess.Move.from_uci(m)
+        if move not in board.legal_moves:
+            break
+        board.push(move)
+
+    return board
+
+
+def analyze_imbalances(
+    record: GameRecord, best_pv: tuple[tuple[str, ...], ...]
+) -> tuple[ImbalanceLayer, ...]:
     plies = record.plies
     if not plies:
         return ()
 
     notes_by_idx: list[tuple[ImbalanceNote, ...]] = [() for _ in plies]
 
-    for start, end in _iter_windows(plies):
-        board_before = chess.Board(plies[start].fen_before)
-        board_after = chess.Board(plies[end].fen_after)
-        notes_by_idx[start] = detect_window_imbalances(board_before, board_after)
+    for idx, ply in enumerate(plies):
+        board_before = chess.Board(ply.fen_before)
+        best_pv_line = best_pv[idx] if idx < len(best_pv) else None
+        board_after = get_board_after(chess.Board(ply.fen_after), best_pv_line)
+        notes_by_idx[idx] = detect_window_imbalances(board_before, board_after)
 
     return tuple(
         ImbalanceLayer(ply_number=ply.number, notes=notes)

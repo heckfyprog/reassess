@@ -146,7 +146,7 @@ def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
     except ImportError:
         maia_layer = ()
 
-    imb_layer = analyze_imbalances(record)
+    imb_layer = analyze_imbalances(record, best_pv=tuple(sf.best_pv for sf in sf_layer))
 
     for i, ply in enumerate(record.plies):
         sf = sf_layer[i] if i < len(sf_layer) else None
