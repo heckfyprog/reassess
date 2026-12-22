@@ -21,6 +21,7 @@ class Ply:
     uci: str
     fen_before: str
     fen_after: str
+    clock: float | None = None
 
     @property
     def is_white(self) -> bool:
@@ -55,6 +56,7 @@ class StockfishLayer:
     win_loss: float
     refuting_moves: tuple[str, ...] = ()
     best_pv: tuple[str, ...] = ()
+    best_move: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

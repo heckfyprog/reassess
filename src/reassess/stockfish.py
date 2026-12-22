@@ -84,9 +84,10 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
     limit = chess.engine.Limit(depth=depth)
 
     with chess.engine.SimpleEngine.popen_uci(STOCKFISH_PATH) as sf:
-        eval_before, _ = _eval_fen(sf, game.plies[0].fen_before, limit)
+        eval_before, prev_best_pv = _eval_fen(sf, game.plies[0].fen_before, limit)
 
         for ply in game.plies:
+            best_move = prev_best_pv[0] if prev_best_pv else None
             eval_after, best_pv = _eval_fen(sf, ply.fen_after, limit)
             cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
 
@@ -109,8 +110,10 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
                     win_loss=win_loss,
                     refuting_moves=refuting,
                     best_pv=best_pv,
+                    best_move=best_move,
                 )
             )
             eval_before = eval_after
+            prev_best_pv = best_pv
 
     return tuple(analysis)
