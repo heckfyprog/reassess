@@ -1,10 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="system">
 <head>
-    <meta charset="UTF-8">
-    <title>Title</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Analysis | Reassess</title>
+<link rel="stylesheet" href="/static/style.css?v=5">
+<script src="/static/app.js?v=5" defer></script>
 </head>
 <body>
-
+<header>
+  <a class="brand" href="/">♞ reassess</a>
+  <nav><a href="/" data-i18n="navAnalysis">Analysis</a></nav>
+  <div class="header-right">
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option>
+    </select>
+    <div class="theme-seg" id="theme-seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-val="system" data-i18n="themeSystem" data-i18n-title="themeSystemTitle" title="System theme">Auto</button>
+      <button type="button" data-theme-val="dark" data-i18n="themeDark" data-i18n-title="themeDarkTitle" title="Dark theme">Dark</button>
+      <button type="button" data-theme-val="light" data-i18n="themeLight" data-i18n-title="themeLightTitle" title="Light theme">Light</button>
+    </div>
+  </div>
+</header>
+<main>
+  <aside class="box panel-left">
+    <h2 data-i18n="importTitle">Import Game</h2>
+    <div class="pgn-box" id="pgn-box">
+      <textarea id="pgn" data-i18n-placeholder="pgnPlaceholder" placeholder="Paste PGN or drop a .pgn file..."></textarea>
+      <div class="pgn-dropbar">
+        <span data-i18n="pgnDropHint">Drop .pgn or</span>
+        <button type="button" class="link-btn" id="pgn-file-btn" data-i18n="pgnBrowse">choose file</button>
+        <input type="file" id="pgn-file" accept=".pgn,.txt" hidden>
+      </div>
+    </div>
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="depth" data-i18n="depthLabel">Stockfish depth</label>
+        <span class="depth-badge" id="depth-val">12</span>
+      </div>
+      <input type="range" id="depth" value="12" min="12" max="24" step="1">
+    </div>
+    <div class="opt-row side-row">
+      <span data-i18n="sideLabel">Perspective</span>
+      <div class="theme-seg" id="side-seg" role="group" aria-label="Perspective">
+        <button type="button" data-side-val="white" data-i18n="sideWhite">White</button>
+        <button type="button" data-side-val="black" data-i18n="sideBlack">Black</button>
+        <button type="button" data-side-val="both" data-i18n="sideBoth">Both</button>
+      </div>
+    </div>
+    <div class="btn-stack">
+      <button id="go" class="primary" data-i18n="analyzeBtn">Analyze</button>
+      <button id="sample" class="secondary" data-i18n="sampleBtn">Load sample</button>
+    </div>
+    <div class="board-opts">
+      <div class="opt-row">
+        <label for="coords-mode" data-i18n="coordsLabel">Coordinates</label>
+        <select id="coords-mode">
+          <option value="inside" data-i18n="coordsInside">Inside (edge)</option>
+          <option value="outside" data-i18n="coordsOutside">Outside (edge)</option>
+          <option value="squares" data-i18n="coordsSquares">Every square</option>
+          <option value="off" data-i18n="coordsOff">Off</option>
+        </select>
+      </div>
+      <label class="toggle-row">
+        <span data-i18n="arrowsLabel">Refutation arrows</span>
+        <input type="checkbox" id="show-arrows" checked>
+        <span class="toggle-pill" aria-hidden="true"></span>
+      </label>
+      <label class="toggle-row">
+        <span data-i18n="hideRatingsLabel">Hide ratings</span>
+        <input type="checkbox" id="hide-ratings">
+        <span class="toggle-pill" aria-hidden="true"></span>
+      </label>
+    </div>
+    <div id="status" class="status" hidden></div>
+    <div id="players" class="players" hidden></div>
+  </aside>
+  <div class="play">
+    <div class="board-col">
+      <div class="player-bar" id="player-top" hidden></div>
+      <div class="board-shell" id="board-shell">
+        <div class="coords-out coords-ranks" id="coords-ranks"></div>
+        <div id="board"></div>
+        <div class="coords-out-spacer"></div>
+        <div class="coords-out coords-files" id="coords-files"></div>
+      </div>
+      <div class="player-bar" id="player-bottom" hidden></div>
+    </div>
+    <div class="gauge" data-i18n-title="gaugeTitle" title="Position evaluation"><i id="eval-bar"></i></div>
+  </div>
+  <aside class="box tools">
+    <div class="engine"><b id="eval-text">0.0</b> <span>Stockfish</span></div>
+    <ol id="moves"></ol>
+    <div id="info" data-i18n="infoEmpty">Paste a PGN on the left and click Analyze.</div>
+    <div class="controls">
+      <button id="prev-bad" data-i18n-title="btnPrevBad" title="Previous inaccuracy / mistake / blunder">⏮</button>
+      <button id="prev" data-i18n-title="btnPrev" title="Previous move (←)">◀</button>
+      <button id="next" data-i18n-title="btnNext" title="Next move (→)">▶</button>
+      <button id="next-bad" data-i18n-title="btnNextBad" title="Next inaccuracy / mistake / blunder">⏭</button>
+      <button id="flip" data-i18n-title="btnFlip" title="Flip board (F)">⇅</button>
+    </div>
+  </aside>
+</main>
 </body>
 </html>
