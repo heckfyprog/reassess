@@ -91,6 +91,7 @@ class TestAnalyzeGameOrchestrator:
         )
 
         captured_refuting: dict[int, tuple[str, ...]] = {}
+        captured_best_pv: tuple[tuple[str, ...], ...] = ()
 
         def fake_sf(_record: GameRecord, depth: int = 12) -> tuple[StockfishLayer, ...]:
             assert depth == 8
@@ -103,13 +104,21 @@ class TestAnalyzeGameOrchestrator:
             captured_refuting.update(refuting_by_ply)
             return maia_layers
 
+        def fake_imbalances(
+            _record: GameRecord, best_pv: tuple[tuple[str, ...], ...] = ()
+        ) -> tuple[ImbalanceLayer, ...]:
+            nonlocal captured_best_pv
+            captured_best_pv = best_pv
+            return imb_layers
+
         monkeypatch.setattr(engine, "analyze_stockfish", fake_sf)
         monkeypatch.setattr(engine, "analyze_maia", fake_maia)
-        monkeypatch.setattr(engine, "analyze_imbalances", lambda _rec: imb_layers)
+        monkeypatch.setattr(engine, "analyze_imbalances", fake_imbalances)
 
         analysis = analyze_game(record, depth=8)
 
         assert captured_refuting == {1: ("d7d5",)}
+        assert captured_best_pv == (("d7d5",), ())
         assert len(analysis.ply_analyses) == 2
 
         ply1, ply2 = analysis.ply_analyses
@@ -151,13 +160,15 @@ class TestAnalyzeGameOrchestrator:
         def raise_import_error(*_args: object, **_kwargs: object) -> tuple[MaiaLayer, ...]:
             raise ImportError("torch not installed")
 
+        def fake_imbalances(
+            _record: GameRecord, best_pv: tuple[tuple[str, ...], ...] = ()
+        ) -> tuple[ImbalanceLayer, ...]:
+            assert best_pv == (("d8e7", "e5f3", "e7e4"),)
+            return (ImbalanceLayer(ply_number=1),)
+
         monkeypatch.setattr(engine, "analyze_stockfish", lambda _rec, depth=12: sf_layers)
         monkeypatch.setattr(engine, "analyze_maia", raise_import_error)
-        monkeypatch.setattr(
-            engine,
-            "analyze_imbalances",
-            lambda _rec: (ImbalanceLayer(ply_number=1),),
-        )
+        monkeypatch.setattr(engine, "analyze_imbalances", fake_imbalances)
 
         analysis = analyze_game(single_ply_record)
 

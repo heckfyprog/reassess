@@ -1,6 +1,9 @@
+import chess
 import chess.engine
 import pytest
 
+from reassess import stockfish
+from reassess.games import parse_pgn
 from reassess.models import GameHeaders, GameRecord
 from reassess.stockfish import (
     MATE_SCORE,
@@ -65,3 +68,86 @@ class TestAnalyzeStockfish:
         record = GameRecord(headers=GameHeaders(), plies=())
 
         assert analyze_stockfish(record) == ()
+
+    def test_uses_eval_pv_and_overrides_from_refuting_moves_when_available(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        record = parse_pgn("1. e4 e5 *\n")
+
+        class DummyEngine:
+            def __enter__(self) -> "DummyEngine":
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        eval_results = iter(
+            [
+                (20, ("e2e4",)),  # initial position before ply 1
+                (15, ("e7e5", "g1f3")),  # after 1. e4 (small win_loss)
+                (500, ("d1h5",)),  # after 1... e5 (large win_loss for black)
+            ]
+        )
+        refuting_calls: list[str] = []
+
+        def fake_eval_fen(
+            _sf: object, _fen: str, _limit: chess.engine.Limit
+        ) -> tuple[int, tuple[str, ...]]:
+            return next(eval_results)
+
+        def fake_find_refuting(
+            _sf: object,
+            fen_after: str,
+            _eval_before: int,
+            _win_loss: float,
+            _is_white: bool,
+            _limit: chess.engine.Limit,
+        ) -> tuple[tuple[str, ...], tuple[str, ...]]:
+            refuting_calls.append(fen_after)
+            return (("d1h5", "g7g6"), ("d1h5", "g7g6", "h5e5"))
+
+        monkeypatch.setattr(chess.engine.SimpleEngine, "popen_uci", lambda _path: DummyEngine())
+        monkeypatch.setattr(stockfish, "_eval_fen", fake_eval_fen)
+        monkeypatch.setattr(stockfish, "_find_refuting_moves", fake_find_refuting)
+
+        layers = analyze_stockfish(record, depth=6)
+
+        assert len(layers) == 2
+        assert len(refuting_calls) == 1
+        assert layers[0].best_pv == ("e7e5", "g1f3")
+        assert layers[0].refuting_moves == ()
+        assert layers[1].best_pv == ("d1h5", "g7g6", "h5e5")
+        assert layers[1].refuting_moves == ("d1h5", "g7g6")
+
+    def test_clears_refuting_moves_when_mpv_returns_empty_best_pv(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        record = parse_pgn("1. e4 *\n")
+
+        class DummyEngine:
+            def __enter__(self) -> "DummyEngine":
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        eval_results = iter(
+            [
+                (20, ("e2e4",)),
+                (-500, ("e7e5", "g1f3")),
+            ]
+        )
+
+        monkeypatch.setattr(chess.engine.SimpleEngine, "popen_uci", lambda _path: DummyEngine())
+        monkeypatch.setattr(stockfish, "_eval_fen", lambda _sf, _fen, _limit: next(eval_results))
+        monkeypatch.setattr(
+            stockfish,
+            "_find_refuting_moves",
+            lambda *_args: (("d7d5",), ()),
+        )
+
+        layers = analyze_stockfish(record, depth=6)
+
+        assert len(layers) == 1
+        assert layers[0].best_pv == ("e7e5", "g1f3")
+        assert layers[0].refuting_moves == ()
