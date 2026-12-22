@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import chess
+import chess.engine
 from fastapi.testclient import TestClient
 
 from reassess.games import import_game_from_pgn_text, to_record_game
@@ -14,7 +16,14 @@ from reassess.models import (
     PlyAnalysis,
     StockfishLayer,
 )
-from web.app import app
+from reassess.stockfish import MATE_SCORE
+from reassess.web.app import app
+from reassess.web.presenter import (
+    format_clock,
+    format_eval,
+    uci_move_to_san,
+    uci_pv_to_san,
+)
 
 client = TestClient(app)
 
@@ -24,6 +33,11 @@ def test_index_serves_html() -> None:
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "reassess" in response.text
+
+
+def test_static_assets_are_served() -> None:
+    response = client.get("/static/js/main.js")
+    assert response.status_code == 200
 
 
 def test_health_endpoint() -> None:
@@ -40,6 +54,24 @@ def test_analyze_invalid_pgn_returns_400() -> None:
 def test_analyze_pgn_without_moves_returns_400() -> None:
     response = client.post("/api/analyze", json={"pgn": '[Event "Empty"]\n*', "depth": 10})
     assert response.status_code == 400
+
+
+def test_analyze_validation_errors_return_422() -> None:
+    assert client.post("/api/analyze", json={"pgn": "", "depth": 12}).status_code == 422
+    assert client.post("/api/analyze", json={"pgn": "1. e4", "depth": 0}).status_code == 422
+    assert client.post("/api/analyze", json={"pgn": "1. e4", "depth": 25}).status_code == 422
+
+
+def test_analyze_engine_error_returns_503() -> None:
+    pgn = "1. e4 e5"
+    with patch(
+        "reassess.web.app.analyze_game",
+        side_effect=chess.engine.EngineTerminatedError("engine crashed"),
+    ):
+        response = client.post("/api/analyze", json={"pgn": pgn, "depth": 10})
+
+    assert response.status_code == 503
+    assert "Stockfish engine error" in response.json()["detail"]
 
 
 def test_analyze_valid_pgn_serializes_analysis() -> None:
@@ -73,7 +105,14 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                 human=MaiaLayer(3, 1500, 0.65),
                 imbalances=ImbalanceLayer(
                     3,
-                    notes=(),
+                    notes=(
+                        ImbalanceNote(
+                            category=ImbalanceCategory.DEVELOPMENT,
+                            code="early_queen_sortie",
+                            impact=ImbalanceImpact.NEGATIVE,
+                            details={"piece": "Q"},
+                        ),
+                    ),
                     refutation_notes=(
                         ImbalanceNote(
                             category=ImbalanceCategory.MATERIAL,
@@ -99,26 +138,74 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
         black_accuracy=72.0,
     )
 
-    with patch("web.app.analyze_game", return_value=fake_analysis) as mock_analyze:
+    with patch("reassess.web.app.analyze_game", return_value=fake_analysis) as mock_analyze:
         response = client.post("/api/analyze", json={"pgn": pgn, "depth": 8})
 
     mock_analyze.assert_called_once()
+    assert mock_analyze.call_args.kwargs == {"depth": 8}
     assert response.status_code == 200
+
     data = response.json()
+    assert data["initial_fen"] == chess.STARTING_FEN
     assert data["headers"]["white"] == "Alice"
     assert data["headers"]["black"] == "Bob"
+    assert data["headers"]["result"] == "*"
     assert data["white_accuracy"] == 88.5
     assert data["black_accuracy"] == 72.0
     assert len(data["plies"]) == 4
-    assert data["plies"][0]["clock_text"] == "3:32"
+
+    ply1 = data["plies"][0]
+    assert ply1["clock_text"] == "3:32"
+    assert ply1["eval_text"] == "+0.2"
+    assert ply1["classification"] == "great"
     assert data["plies"][1]["clock_text"] is None
 
     ply3 = data["plies"][2]
+    assert ply3["move_number"] == 2
+    assert ply3["is_white"] is True
     assert ply3["san"] == "Qh5"
     assert ply3["classification"] == "inaccuracy"
     assert ply3["best_move"] == "Nf3"
     assert ply3["best_pv"] == ["g6", "Qf3"]
     assert ply3["best_pv_uci"] == ["g7g6", "h5f3"]
-    assert ply3["summary_lines"][0] == "Inaccuracy. Nf3 was best."
-    assert not any("материала" in line for line in ply3["summary_lines"])
-    assert any("Ранняя вылазка ферзём" in line for line in ply3["summary_lines"])
+    assert ply3["eval_after"] == -50
+    assert ply3["eval_text"] == "-0.5"
+    assert ply3["refutation_prob"] == 0.65
+    assert ply3["notes"] == [
+        {
+            "category": "development",
+            "code": "early_queen_sortie",
+            "impact": "negative",
+            "details": {"piece": "Q"},
+        }
+    ]
+    assert ply3["refutation_notes"] == [
+        {
+            "category": "material",
+            "code": "allows_material_gain",
+            "impact": "negative",
+            "details": {},
+        }
+    ]
+    assert ply3["comment"] == "Ранняя вылазка ферзём теряет темп."
+
+
+def test_presenter_formatting_helpers() -> None:
+    assert format_clock(None) is None
+    assert format_clock(-5) is None
+    assert format_clock(212) == "3:32"
+    assert format_clock(3665) == "1:01:05"
+
+    assert format_eval(None) == "0.0"
+    assert format_eval(3) == "0.0"
+    assert format_eval(145) == "+1.4"
+    assert format_eval(-230) == "-2.3"
+    assert format_eval(MATE_SCORE - 3) == "#3"
+    assert format_eval(-(MATE_SCORE - 2)) == "-#2"
+
+    assert uci_move_to_san(chess.STARTING_FEN, "g1f3") == "Nf3"
+    assert uci_move_to_san(chess.STARTING_FEN, "invalid") is None
+    assert uci_move_to_san(chess.STARTING_FEN, "e1e2") is None
+
+    assert uci_pv_to_san(chess.STARTING_FEN, ("e2e4", "e7e5", "g1f3")) == ["e4", "e5", "Nf3"]
+    assert uci_pv_to_san(chess.STARTING_FEN, ("e2e4", "bad", "g1f3")) == ["e4"]
