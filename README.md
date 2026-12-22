@@ -2,7 +2,7 @@
 
 A human-aware chess game analyzer that explains *why* a move is a mistake — combining **Stockfish**, **Maia-3**, and **Jeremy Silman's imbalances**.
 
-> **Status:** Phase 1 complete (Core CLI Engine). Web UI and remaining imbalance detectors are in progress — see [TODO.md](TODO.md).
+> **Status:** Core CLI engine and local web UI are implemented; remaining imbalance detectors are in progress — see [TODO.md](TODO.md).
 
 ## How It Works
 
@@ -45,6 +45,12 @@ uv run reassess path/to/game.pgn
 uv run reassess path/to/game.pgn -f json --depth 12
 ```
 
+Or start the local web UI (defaults to `http://127.0.0.1:8000`, configurable via `HOST` and `WEB_PORT`):
+
+```bash
+uv run reassess-web
+```
+
 ## Development
 
 Run linter, type checker, and unit tests (no Stockfish binary or Maia weights required for tests):
@@ -53,11 +59,6 @@ Run linter, type checker, and unit tests (no Stockfish binary or Maia weights re
 ./scripts/check.sh
 ```
 
-## Credits
-
-- [Stockfish](https://stockfishchess.org/) — chess engine
-- [Maia-3 (CSSLab/maia3)](https://github.com/CSSLab/maia3) — human-like move prediction
-- [python-chess](https://python-chess.readthedocs.io/) — board and PGN library
 
 ## License
 

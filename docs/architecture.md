@@ -18,7 +18,8 @@ games.py ──▶ GameRecord (headers + tuple[Ply, ...])
             engine.py               ──▶ merges layers, computes practical_loss,
                 │                       classifies moves, runs refutation_notes
                 ▼
-          GameAnalysis              ──▶ cli.py (text / JSON) [future: FastAPI + UI]
+          GameAnalysis              ──┬─▶ cli.py (text / JSON)
+                                      └─▶ web/ (app.py, presenter.py, browser UI)
 ```
 
 ## Modules
@@ -30,9 +31,10 @@ games.py ──▶ GameRecord (headers + tuple[Ply, ...])
 * `imbalances/` — pure `python-chess` detectors (`material.py`, `minor_pieces.py`, etc.) orchestrated by `pipeline.py`, which groups same-square capture windows before diffing board states.
 * `engine.py` — merges all layers, calculates human-aware `practical_loss`, classifies moves, and runs imbalance detectors along `best_pv` on mistakes to populate `refutation_notes`.
 * `cli.py` — command-line interface supporting text and JSON output.
+* `web/` — FastAPI server (`app.py`, `config.py`), JSON presenter (`presenter.py`), and vanilla ES module browser UI in `static/` (`index.html`, `js/`, `css/`, `pieces/`).
 
 ## Design Notes
 
 * **No cross-layer coupling:** layers don't import each other; `engine.py` passes plain data between them.
 * **Testability:** unit tests mock `stockfish.py` and `maia.py`, so CI runs without engine binaries or PyTorch.
-* **Future web app:** keeping Stockfish isolated makes it straightforward to move engine evaluation to browser WASM while reusing `maia.py` and `imbalances/` on the backend.
+* **Web app & engine isolation:** the web UI is a thin FastAPI + vanilla ES modules layer over the core, while keeping Stockfish isolated makes it straightforward to move engine evaluation to browser WASM while reusing `maia.py` and `imbalances/` on the backend.

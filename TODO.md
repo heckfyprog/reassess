@@ -11,7 +11,7 @@
 - [x] Docs
 
 ## Phase 2: Web App Skeleton & Pawn Structure
-- [ ] FastAPI backend
+- [x] FastAPI backend
 - [ ] TypeScript frontend
 - [ ] Imbalance detector: **Pawn Structure**
 
