@@ -8,11 +8,13 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi[standard]>=0.168.4",
     "python-chess>=1.999",
 ]
 
 [project.scripts]
 reassess = "reassess.cli:main"
+reassess-web = "web.app:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
