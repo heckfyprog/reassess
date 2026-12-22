@@ -1,0 +1,60 @@
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
+
+:root {
+  /* Theme palette (light, dark) */
+  --bg: light-dark(#edebe9, #161512);
+  --box: light-dark(#ffffff, #262421);
+  --alt: light-dark(#f4f2f0, #302e2c);
+  --alt-hover: light-dark(#eae7e4, #3a3734);
+  --line: light-dark(#dedbd7, #3d3a36);
+  --text: light-dark(#4b4946, #c2c0bc);
+  --muted: light-dark(#7a7672, #8b8884);
+  --strong: light-dark(#1f1e1c, #f0f0f0);
+  --blue: light-dark(#1b78d0, #3692e7);
+  --blue-hover: light-dark(#1767b5, #4ba0ee);
+  --c-great: light-dark(#1e8e3e, #57d163);
+  --c-inaccuracy: light-dark(#0277bd, #4fc3f7);
+  --c-mistake: light-dark(#c66900, #ffa726);
+  --c-blunder: light-dark(#c62828, #ff5252);
+  --shadow-color: light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.35));
+  --shadow: 0 4px 16px var(--shadow-color);
+
+  /* Board & UI accents */
+  --sq-light: #f0d9b5;
+  --sq-dark: #b58863;
+  --sq-highlight: rgba(255, 255, 0, 0.34);
+  --on-accent: #ffffff;
+  --dot-white: #f2f2f2;
+  --dot-black: #262421;
+  --gauge-dark: #33302d;
+  --gauge-light: #ffffff;
+  --gauge-border: #8e8a84;
+  --thumb-border: #ffffff;
+  --thumb-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+
+  /* Radii & layout dimensions */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --moves-h: 290px;
+  --info-h: 230px;
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --moves-h: 340px;
+    --info-h: 260px;
+  }
+}

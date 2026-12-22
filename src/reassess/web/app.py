@@ -1,9 +1,7 @@
-import os
 from pathlib import Path
 from typing import Any
 
 import chess.engine
-import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from reassess.engine import analyze_game
 from reassess.games import import_game_from_pgn_text, to_record_game
-from web.presenter import serialize_game_analysis
+from reassess.web.presenter import serialize_game_analysis
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -54,13 +52,3 @@ def analyze_pgn(request: AnalyzeRequest) -> dict[str, Any]:
         ) from err
 
     return serialize_game_analysis(analysis)
-
-
-def main() -> None:
-    host = os.getenv("WEB_HOST", "127.0.0.1")
-    port = int(os.getenv("WEB_PORT", "8000"))
-    uvicorn.run("web.app:app", host=host, port=port, reload=False)
-
-
-if __name__ == "__main__":
-    main()

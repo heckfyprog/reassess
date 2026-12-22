@@ -5,32 +5,8 @@ import chess
 from reassess.models import (
     GameAnalysis,
     ImbalanceNote,
-    MoveClass,
-    PlyAnalysis,
 )
 from reassess.stockfish import MATE_SCORE, cp_to_win_percent
-
-CLASSIFICATION_LABELS: dict[MoveClass, str] = {
-    MoveClass.GREAT: "Great move",
-    MoveClass.GOOD: "Good move",
-    MoveClass.FORCED: "Forced move",
-    MoveClass.INACCURACY: "Inaccuracy",
-    MoveClass.MISTAKE: "Mistake",
-    MoveClass.BLUNDER: "Blunder",
-}
-
-NOTE_LABELS: dict[str, str] = {
-    "material_gain": "Выигрыш материала",
-    "material_loss": "Потеря материала",
-    "equal_trade": "Равный размен",
-    "bishop_pair_gained": "Получена пара слонов",
-    "bishop_pair_lost": "Потеряна пара слонов",
-    "good_bishop": "Хороший слон",
-    "bad_bishop": "Плохой слон",
-    "active_bishop": "Активный слон",
-    "knight_outpost": "Форпост для коня",
-    "minor_piece_trade": "Размен лёгких фигур",
-}
 
 
 def format_clock(seconds: float | None) -> str | None:
@@ -50,12 +26,12 @@ def format_eval(eval_cp: int | None) -> str:
     if eval_cp is None:
         return "0.0"
     if abs(eval_cp) >= MATE_SCORE - 500:
-        plies_to_mate = max(1, MATE_SCORE - abs(eval_cp))
-        return f"#{plies_to_mate}"
+        dist = max(1, MATE_SCORE - abs(eval_cp))
+        return f"#{dist}" if eval_cp > 0 else f"-#{dist}"
     pawns = eval_cp / 100.0
-    if pawns > 0:
-        return f"+{pawns:.1f}"
-    return f"{pawns:.1f}"
+    if abs(pawns) < 0.05:
+        return "0.0"
+    return f"{pawns:+.1f}"
 
 
 def uci_move_to_san(fen: str, uci: str | None) -> str | None:
@@ -90,34 +66,13 @@ def uci_pv_to_san(fen: str, pv_uci: tuple[str, ...], limit: int = 6) -> list[str
     return moves_san
 
 
-def format_imbalance_note(note: ImbalanceNote, is_refutation: bool = False) -> str:
-    """Format an ImbalanceNote into a human-readable string."""
-    raw_code = note.code.removeprefix("allows_") if is_refutation else note.code
-    label = NOTE_LABELS.get(raw_code, raw_code.replace("_", " "))
-    prefix = "Допускает: " if is_refutation else ""
-    if note.details:
-        detail_parts = [f"{k}={v}" for k, v in note.details.items()]
-        return f"{prefix}{label} ({', '.join(detail_parts)})"
-    return f"{prefix}{label}"
-
-
-def build_ply_summary(pa: PlyAnalysis, best_move_san: str | None) -> list[str]:
-    """Build human-readable summary lines for a ply in Python."""
-    lines: list[str] = []
-    label = CLASSIFICATION_LABELS.get(pa.classification, str(pa.classification))
-
-    if (
-        pa.classification in {MoveClass.INACCURACY, MoveClass.MISTAKE, MoveClass.BLUNDER}
-        and best_move_san
-    ):
-        lines.append(f"{label}. {best_move_san} was best.")
-    else:
-        lines.append(label)
-
-    if pa.comment:
-        lines.append(pa.comment)
-
-    return lines
+def _serialize_note(note: ImbalanceNote) -> dict[str, Any]:
+    return {
+        "category": str(note.category),
+        "code": note.code,
+        "impact": str(note.impact),
+        "details": dict(note.details) if note.details else {},
+    }
 
 
 def serialize_game_analysis(analysis: GameAnalysis) -> dict[str, Any]:
@@ -155,33 +110,19 @@ def serialize_game_analysis(analysis: GameAnalysis) -> dict[str, Any]:
                 "win_loss": pa.engine.win_loss if pa.engine is not None else 0.0,
                 "practical_loss": pa.practical_loss,
                 "classification": str(pa.classification),
-                "classification_label": CLASSIFICATION_LABELS.get(
-                    pa.classification, str(pa.classification)
-                ),
                 "best_move": best_move_san,
                 "best_pv": best_pv_san,
                 "best_pv_uci": list(pa.engine.best_pv[:6]) if pa.engine is not None else [],
                 "refutation_prob": pa.human.refutation_prob if pa.human is not None else None,
                 "notes": [
-                    {
-                        "category": str(n.category),
-                        "code": n.code,
-                        "impact": str(n.impact),
-                        "text": format_imbalance_note(n, is_refutation=False),
-                    }
+                    _serialize_note(n)
                     for n in (pa.imbalances.notes if pa.imbalances is not None else ())
                 ],
                 "refutation_notes": [
-                    {
-                        "category": str(n.category),
-                        "code": n.code,
-                        "impact": str(n.impact),
-                        "text": format_imbalance_note(n, is_refutation=True),
-                    }
+                    _serialize_note(n)
                     for n in (pa.imbalances.refutation_notes if pa.imbalances is not None else ())
                 ],
                 "comment": pa.comment,
-                "summary_lines": build_ply_summary(pa, best_move_san),
             }
         )
 

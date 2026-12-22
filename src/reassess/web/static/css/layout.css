@@ -1,0 +1,65 @@
+main {
+  display: grid;
+  grid-template-columns: 300px minmax(420px, 660px) 360px;
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+  padding: 20px 28px 32px;
+}
+
+.box {
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+@media (min-width: 1440px) {
+  main {
+    grid-template-columns: 340px minmax(560px, 760px) 420px;
+    gap: 32px;
+    padding: 24px 40px 36px;
+  }
+}
+
+@media (max-width: 1080px) {
+  main {
+    grid-template-columns: minmax(0, 620px);
+  }
+
+  .play {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  header {
+    padding: 10px 14px;
+    gap: 12px;
+  }
+
+  main {
+    padding: 12px 14px 24px;
+    gap: 16px;
+  }
+
+  .controls button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  button,
+  .theme-seg button,
+  .primary,
+  .pgn-box,
+  .toggle-pill,
+  .toggle-pill::after,
+  #board i.piece.anim,
+  .gauge i,
+  .controls button {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 [project]
 name = "reassess"
 version = "0.1.0"
-description = "Add your description here"
+description = "Human-aware chess game analyzer"
 readme = "README.md"
 authors = [
     { name = "heckfy", email = "mukhinruslan43@gmail.com" }
@@ -14,7 +14,7 @@ dependencies = [
 
 [project.scripts]
 reassess = "reassess.cli:main"
-reassess-web = "web.app:main"
+reassess-web = "reassess.web.__init__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
