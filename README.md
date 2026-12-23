@@ -2,16 +2,19 @@
 
 A human-aware chess game analyzer that explains *why* a move is a mistake — combining **Stockfish**, **Maia-3**, and **Jeremy Silman's imbalances**.
 
-> **Status:** Core CLI engine and local web UI are implemented; remaining imbalance detectors are in progress — see [TODO.md](TODO.md).
+> **Status:** Core CLI and local web UI are implemented; pawn structure and other imbalance detectors are in progress — see [TODO.md](TODO.md).
 
 ## How It Works
 
-Instead of flagging every minor engine drop as a blunder, Reassess runs a three-layer pipeline:
+Instead of flagging every minor engine drop as a blunder, Reassess runs a layered pipeline:
 
-1. **Stockfish** — computes objective evaluation, centipawn/win% loss, and refutation lines (`MultiPV`).
-2. **Maia-3** — estimates the probability that a human opponent at that rating will actually find the refutation, filtering out engine-only nitpicks into practical move classifications (`great`, `good`, `inaccuracy`, `mistake`, `blunder`).
-3. **Imbalance Detectors** — analyzes positional shifts before and after each move (and along refutation lines) using pure `python-chess` logic.
-   - Currently implemented: **Material**, **Minor Pieces** (bishop pair, good/bad/active bishops, knight outposts, minor piece trades).
+1. **Engines** (`engines/`) — **Stockfish** computes objective evaluation, centipawn/win% loss and refutation lines (`MultiPV`); **Maia-3** estimates the probability that a human opponent at that rating will actually find the refutation. `scoring.py` blends both into a `practical_loss` and classifies moves (`great`, `good`, `forced`, `inaccuracy`, `mistake`, `blunder`).
+2. **Tactics** (`tactics/`) — pure `python-chess` analysis of concrete events: **Material** changes and **refutation notes** (what a bad move allows along the engine's best line).
+3. **Strategy** (`strategy/`) — Silman-style **imbalance detectors** comparing the position before and after each move.
+   - Implemented: **Minor Pieces** (bishop pair, good/bad/active bishops, knight outposts, minor piece trades).
+   - Stub: **Pawn Structure** (wired in, no detections yet).
+
+`pipeline.py` merges all layers into a `GameAnalysis`, and `contracts.py` serializes it into the JSON schema shared by the CLI and the web UI.
 
 ## Requirements
 
