@@ -142,19 +142,6 @@ def _classify_knights(board: chess.Board, color: chess.Color) -> dict[chess.Squa
     return result
 
 
-def _note(
-    code: str,
-    impact: ImbalanceImpact,
-    details: dict[str, ImbalanceDetailValue] | None = None,
-) -> ImbalanceNote:
-    return ImbalanceNote(
-        category=ImbalanceCategory.MINOR_PIECES,
-        code=code,
-        impact=impact,
-        details=details,
-    )
-
-
 def _describe_lost_minor(
     board: chess.Board,
     color: chess.Color,
@@ -172,6 +159,19 @@ def _describe_lost_minor(
         return "knight", k_type, k_type in STRONG_KNIGHTS
 
     return None
+
+
+def _note(
+    code: str,
+    impact: ImbalanceImpact,
+    details: dict[str, ImbalanceDetailValue] | None = None,
+) -> ImbalanceNote:
+    return ImbalanceNote(
+        category=ImbalanceCategory.MINOR_PIECES,
+        code=code,
+        impact=impact,
+        details=details,
+    )
 
 
 def analyze_minor_pieces(

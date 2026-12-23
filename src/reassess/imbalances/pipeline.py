@@ -4,6 +4,7 @@ import chess
 
 from reassess.imbalances.material import analyze_material
 from reassess.imbalances.minor_pieces import analyze_minor_pieces
+from reassess.imbalances.pawn_structures import analyze_pawn_structures
 from reassess.models import GameRecord, ImbalanceLayer, ImbalanceNote, Ply
 
 Detector = Callable[[chess.Board, chess.Board], list[ImbalanceNote]]
@@ -11,6 +12,7 @@ Detector = Callable[[chess.Board, chess.Board], list[ImbalanceNote]]
 DETECTORS: tuple[Detector, ...] = (
     analyze_material,
     analyze_minor_pieces,
+    analyze_pawn_structures,
 )
 
 
