@@ -1,8 +1,8 @@
 import chess
 
-from reassess.games import parse_pgn
-from reassess.imbalances.pipeline import analyze_imbalances, get_board_after
-from reassess.models import GameHeaders, GameRecord, ImbalanceCategory, ImbalanceImpact
+from reassess.games import GameHeaders, GameRecord, parse_pgn
+from reassess.tactics.analyzer import analyze_tactics, get_board_after
+from reassess.tactics.models import TacticalCategory, TacticalImpact
 
 
 class TestGetBoardAfter:
@@ -29,18 +29,18 @@ class TestGetBoardAfter:
 class TestImbalancePipeline:
     def test_empty_record_returns_empty_tuple(self) -> None:
         record = GameRecord(headers=GameHeaders(), plies=())
-        assert analyze_imbalances(record, best_pv=()) == ()
+        assert analyze_tactics(record, best_pv=()) == ()
 
     def test_equal_queen_trade_along_best_pv_emits_no_material_notes(self) -> None:
         # 1. Qxd8+ with best_pv=("e8d8",) (Kxd8): equal queen trade
         fen = "rnbqkbnr/ppp2ppp/8/8/3Q4/8/PPP2PPP/RNB1KBNR w KQkq - 0 1"
         record = parse_pgn(f'[FEN "{fen}"]\n\n1. Qxd8+ *\n')
 
-        layers = analyze_imbalances(record, best_pv=(("e8d8",),))
+        layers = analyze_tactics(record, best_pv=(("e8d8",),))
 
         assert len(layers) == 1
         material_notes = [
-            note for note in layers[0].notes if note.category == ImbalanceCategory.MATERIAL
+            note for note in layers[0].notes if note.category == TacticalCategory.MATERIAL
         ]
         assert material_notes == []
 
@@ -49,13 +49,13 @@ class TestImbalancePipeline:
         fen = "r1bqkb1r/pppp1ppp/2n2n2/4p3/3BP3/5N2/PPPP1PPP/RN1QK2R w KQkq - 0 1"
         record = parse_pgn(f'[FEN "{fen}"]\n\n1. Nxe5 *\n')
 
-        layers = analyze_imbalances(record, best_pv=(("c6e5", "d4e5"),))
+        layers = analyze_tactics(record, best_pv=(("c6e5", "d4e5"),))
 
         assert len(layers) == 1
-        first_material = [n for n in layers[0].notes if n.category == ImbalanceCategory.MATERIAL]
+        first_material = [n for n in layers[0].notes if n.category == TacticalCategory.MATERIAL]
         assert len(first_material) == 1
         assert first_material[0].code == "material_gain"
-        assert first_material[0].impact == ImbalanceImpact.POSITIVE
+        assert first_material[0].impact == TacticalImpact.POSITIVE
         assert first_material[0].details == {"piece": "pawn", "delta": 1}
 
     def test_missing_best_pv_entry_falls_back_to_ply_fen_after(self) -> None:
@@ -63,10 +63,10 @@ class TestImbalancePipeline:
         fen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1"
         record = parse_pgn(f'[FEN "{fen}"]\n\n1. Nxe5 Nc6 *\n')
 
-        layers = analyze_imbalances(record, best_pv=())
+        layers = analyze_tactics(record, best_pv=())
 
         assert len(layers) == 2
-        first_material = [n for n in layers[0].notes if n.category == ImbalanceCategory.MATERIAL]
+        first_material = [n for n in layers[0].notes if n.category == TacticalCategory.MATERIAL]
         assert len(first_material) == 1
         assert first_material[0].code == "material_gain"
         assert first_material[0].details == {"piece": "pawn", "delta": 1}

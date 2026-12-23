@@ -2,15 +2,14 @@ import chess
 import chess.engine
 import pytest
 
-from reassess import stockfish
-from reassess.games import parse_pgn
-from reassess.models import GameHeaders, GameRecord
-from reassess.stockfish import (
+from reassess.engines import stockfish
+from reassess.engines.stockfish import (
     MATE_SCORE,
     analyze_stockfish,
     calc_losses,
     cp_to_win_percent,
 )
+from reassess.games import GameHeaders, GameRecord, parse_pgn
 
 
 class TestCpToWinPercent:

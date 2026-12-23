@@ -1,0 +1,108 @@
+from dataclasses import dataclass
+
+from reassess.engines.maia import analyze_maia
+from reassess.engines.models import MaiaLayer, MoveClass, StockfishLayer
+from reassess.engines.scoring import BADMOVE_CLASSES, calc_practical_loss, classify_move
+from reassess.engines.stockfish import analyze_stockfish
+from reassess.games import GameRecord
+from reassess.strategy.analyzer import analyze_strategy
+from reassess.strategy.models import StrategyLayer
+from reassess.tactics.analyzer import analyze_tactics
+from reassess.tactics.models import TacticalLayer
+
+
+@dataclass(frozen=True, slots=True)
+class PlyAnalysis:
+    ply_number: int
+    engine: StockfishLayer | None
+    human: MaiaLayer | None
+    tactics: TacticalLayer | None
+    strategy: StrategyLayer | None
+    practical_loss: float
+    classification: MoveClass
+    comment: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GameAnalysis:
+    mainline: GameRecord
+    ply_analyses: tuple[PlyAnalysis, ...]
+    white_accuracy: float
+    black_accuracy: float
+
+    @property
+    def comments(self) -> tuple[PlyAnalysis, ...]:
+        return tuple(p for p in self.ply_analyses if p.comment is not None)
+
+
+def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
+    sf_layer = analyze_stockfish(record, depth=depth)
+    refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
+
+    try:
+        maia_layer = analyze_maia(record, refuting_by_ply=refuting_by_ply)
+    except ImportError:
+        maia_layer = ()
+
+    practical_losses: list[float] = []
+    classifications: list[MoveClass] = []
+    bad_plies: set[int] = set()
+
+    for i, ply in enumerate(record.plies):
+        sf = sf_layer[i] if i < len(sf_layer) else None
+        maia = maia_layer[i] if i < len(maia_layer) else None
+        opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
+
+        if sf is not None:
+            practical_loss = calc_practical_loss(
+                sf.win_loss,
+                maia.refutation_prob if maia is not None else None,
+                opp_elo,
+            )
+            classification = classify_move(practical_loss)
+        else:
+            practical_loss = 0.0
+            classification = MoveClass.GOOD
+
+        practical_losses.append(practical_loss)
+        classifications.append(classification)
+        if classification in BADMOVE_CLASSES:
+            bad_plies.add(ply.number)
+
+    tactics_layer = analyze_tactics(
+        record,
+        best_pv=tuple(sf.best_pv for sf in sf_layer),
+        bad_plies=bad_plies,
+    )
+    strategy_layer = analyze_strategy(record)
+
+    ply_analysis: list[PlyAnalysis] = []
+    for i, ply in enumerate(record.plies):
+        sf = sf_layer[i] if i < len(sf_layer) else None
+        maia = maia_layer[i] if i < len(maia_layer) else None
+        tactics = (
+            tactics_layer[i] if i < len(tactics_layer) else TacticalLayer(ply_number=ply.number)
+        )
+        strategy = (
+            strategy_layer[i] if i < len(strategy_layer) else StrategyLayer(ply_number=ply.number)
+        )
+
+        ply_analysis.append(
+            PlyAnalysis(
+                ply_number=ply.number,
+                engine=sf,
+                human=maia,
+                tactics=tactics,
+                strategy=strategy,
+                practical_loss=practical_losses[i],
+                classification=classifications[i],
+                comment=None,
+            )
+        )
+
+    return GameAnalysis(
+        mainline=record,
+        ply_analyses=tuple(ply_analysis),
+        white_accuracy=0.0,
+        black_accuracy=0.0,
+    )

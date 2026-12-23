@@ -1,14 +1,14 @@
 import chess
 import pytest
 
-from reassess.imbalances.minor_pieces import (
+from reassess.strategy.imbalances.minor_pieces import (
     _classify_bishops,
     _classify_knights,
     _is_active_bishop,
     _is_knight_outpost,
     analyze_minor_pieces,
 )
-from reassess.models import ImbalanceCategory, ImbalanceImpact
+from reassess.strategy.models import ImbalanceCategory, ImbalanceImpact
 
 
 def _play(fen: str, *ucis: str) -> tuple[chess.Board, chess.Board]:

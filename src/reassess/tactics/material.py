@@ -1,10 +1,10 @@
 import chess
 
-from reassess.models import (
-    ImbalanceCategory,
-    ImbalanceDetailValue,
-    ImbalanceImpact,
-    ImbalanceNote,
+from reassess.tactics.models import (
+    TacticalCategory,
+    TacticalDetailValue,
+    TacticalImpact,
+    TacticalNote,
 )
 
 PIECE_VALUE: dict[chess.PieceType, int] = {
@@ -43,11 +43,11 @@ def count_material(board: chess.Board) -> int:
 
 def _note(
     code: str,
-    impact: ImbalanceImpact,
-    details: dict[str, ImbalanceDetailValue],
-) -> ImbalanceNote:
-    return ImbalanceNote(
-        category=ImbalanceCategory.MATERIAL,
+    impact: TacticalImpact,
+    details: dict[str, TacticalDetailValue],
+) -> TacticalNote:
+    return TacticalNote(
+        category=TacticalCategory.MATERIAL,
         code=code,
         impact=impact,
         details=details,
@@ -64,7 +64,7 @@ def _single_net_piece(
     return None
 
 
-def analyze_material(board_before: chess.Board, board_after: chess.Board) -> list[ImbalanceNote]:
+def analyze_material(board_before: chess.Board, board_after: chess.Board) -> list[TacticalNote]:
     mover = board_before.turn
     opponent = not mover
 
@@ -90,7 +90,7 @@ def analyze_material(board_before: chess.Board, board_after: chess.Board) -> lis
         return [
             _note(
                 "promotion",
-                ImbalanceImpact.POSITIVE,
+                TacticalImpact.POSITIVE,
                 {"promoted_to": promoted_to, "delta": net_delta},
             )
         ]
@@ -98,16 +98,16 @@ def analyze_material(board_before: chess.Board, board_after: chess.Board) -> lis
     minor_net = net_diff[chess.BISHOP] + net_diff[chess.KNIGHT]
     if net_diff[chess.PAWN] == 0 and net_diff[chess.QUEEN] == 0:
         if net_delta == 2 and net_diff[chess.ROOK] == 1 and minor_net == -1:
-            return [_note("exchange_won", ImbalanceImpact.POSITIVE, {"delta": net_delta})]
+            return [_note("exchange_won", TacticalImpact.POSITIVE, {"delta": net_delta})]
         if net_delta == -2 and net_diff[chess.ROOK] == -1 and minor_net == 1:
-            return [_note("exchange_lost", ImbalanceImpact.NEGATIVE, {"delta": net_delta})]
+            return [_note("exchange_lost", TacticalImpact.NEGATIVE, {"delta": net_delta})]
 
     won_piece = _single_net_piece(net_diff, expected=1)
     if won_piece is not None:
         return [
             _note(
                 "material_gain",
-                ImbalanceImpact.POSITIVE,
+                TacticalImpact.POSITIVE,
                 {"piece": PIECE_NAME[won_piece], "delta": net_delta},
             )
         ]
@@ -117,11 +117,11 @@ def analyze_material(board_before: chess.Board, board_after: chess.Board) -> lis
         return [
             _note(
                 "material_lost",
-                ImbalanceImpact.NEGATIVE,
+                TacticalImpact.NEGATIVE,
                 {"piece": PIECE_NAME[lost_piece], "delta": net_delta},
             )
         ]
 
     if net_delta > 0:
-        return [_note("unequal_trade_won", ImbalanceImpact.POSITIVE, {"delta": net_delta})]
-    return [_note("unequal_trade_lost", ImbalanceImpact.NEGATIVE, {"delta": net_delta})]
+        return [_note("unequal_trade_won", TacticalImpact.POSITIVE, {"delta": net_delta})]
+    return [_note("unequal_trade_lost", TacticalImpact.NEGATIVE, {"delta": net_delta})]

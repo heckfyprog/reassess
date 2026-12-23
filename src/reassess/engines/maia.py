@@ -5,7 +5,8 @@ from typing import Any
 
 import chess
 
-from reassess.models import DEFAULT_ELO, GameRecord, MaiaLayer
+from reassess.engines.models import DEFAULT_ELO, MaiaLayer
+from reassess.games import GameRecord
 
 MODEL_NAME = "maia3-5m"
 

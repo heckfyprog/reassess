@@ -1,6 +1,6 @@
 import chess
 
-from reassess.models import (
+from reassess.strategy.models import (
     ImbalanceCategory,
     ImbalanceDetailValue,
     ImbalanceImpact,

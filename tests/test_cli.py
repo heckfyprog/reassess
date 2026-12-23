@@ -5,7 +5,9 @@ import pytest
 
 from reassess import cli
 from reassess.cli import main
-from reassess.models import GameAnalysis, GameRecord, MoveClass, PlyAnalysis
+from reassess.engines.models import MoveClass
+from reassess.games import GameRecord
+from reassess.pipeline import GameAnalysis, PlyAnalysis
 
 
 def _write_sample_pgn(tmp_path: Path) -> Path:
@@ -22,7 +24,8 @@ def _fake_analysis(record: GameRecord, _depth: int = 12) -> GameAnalysis:
                 ply_number=1,
                 engine=None,
                 human=None,
-                imbalances=None,
+                tactics=None,
+                strategy=None,
                 practical_loss=0.0,
                 classification=MoveClass.GREAT,
             ),

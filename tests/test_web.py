@@ -4,19 +4,22 @@ import chess
 import chess.engine
 from fastapi.testclient import TestClient
 
+from reassess.engines.models import MaiaLayer, MoveClass, StockfishLayer
+from reassess.engines.stockfish import MATE_SCORE
 from reassess.games import import_game_from_pgn_text, to_record_game
-from reassess.models import (
-    GameAnalysis,
+from reassess.pipeline import GameAnalysis, PlyAnalysis
+from reassess.strategy.models import (
     ImbalanceCategory,
     ImbalanceImpact,
-    ImbalanceLayer,
     ImbalanceNote,
-    MaiaLayer,
-    MoveClass,
-    PlyAnalysis,
-    StockfishLayer,
+    StrategyLayer,
 )
-from reassess.stockfish import MATE_SCORE
+from reassess.tactics.models import (
+    TacticalCategory,
+    TacticalImpact,
+    TacticalLayer,
+    TacticalNote,
+)
 from reassess.web.app import app
 from reassess.web.presenter import (
     format_clock,
@@ -85,7 +88,8 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                 ply_number=1,
                 engine=StockfishLayer(1, 20, 25, 0, 0.0),
                 human=None,
-                imbalances=ImbalanceLayer(1),
+                tactics=TacticalLayer(1),
+                strategy=StrategyLayer(1),
                 practical_loss=0.0,
                 classification=MoveClass.GREAT,
             ),
@@ -93,7 +97,8 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                 ply_number=2,
                 engine=StockfishLayer(2, 25, 30, 0, 0.0),
                 human=None,
-                imbalances=ImbalanceLayer(2),
+                tactics=TacticalLayer(2),
+                strategy=StrategyLayer(2),
                 practical_loss=0.0,
                 classification=MoveClass.GOOD,
             ),
@@ -103,7 +108,17 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                     3, 30, -50, 80, 7.5, ("g7g6",), ("g7g6", "h5f3"), best_move="g1f3"
                 ),
                 human=MaiaLayer(3, 1500, 0.65),
-                imbalances=ImbalanceLayer(
+                tactics=TacticalLayer(
+                    3,
+                    refutation_notes=(
+                        TacticalNote(
+                            category=TacticalCategory.MATERIAL,
+                            code="allows_material_gain",
+                            impact=TacticalImpact.NEGATIVE,
+                        ),
+                    ),
+                ),
+                strategy=StrategyLayer(
                     3,
                     notes=(
                         ImbalanceNote(
@@ -111,13 +126,6 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                             code="early_queen_sortie",
                             impact=ImbalanceImpact.NEGATIVE,
                             details={"piece": "Q"},
-                        ),
-                    ),
-                    refutation_notes=(
-                        ImbalanceNote(
-                            category=ImbalanceCategory.MATERIAL,
-                            code="allows_material_gain",
-                            impact=ImbalanceImpact.NEGATIVE,
                         ),
                     ),
                 ),
@@ -129,7 +137,8 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                 ply_number=4,
                 engine=StockfishLayer(4, -50, 200, 250, 25.0),
                 human=None,
-                imbalances=ImbalanceLayer(4),
+                tactics=TacticalLayer(4),
+                strategy=StrategyLayer(4),
                 practical_loss=25.0,
                 classification=MoveClass.BLUNDER,
             ),

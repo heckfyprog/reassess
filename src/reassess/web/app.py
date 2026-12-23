@@ -7,9 +7,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from reassess.engine import analyze_game
+from reassess.contracts import serialize_game_analysis
 from reassess.games import import_game_from_pgn_text, to_record_game
-from reassess.web.presenter import serialize_game_analysis
+from reassess.pipeline import analyze_game
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 

@@ -1,7 +1,7 @@
 import chess
 
-from reassess.imbalances.material import analyze_material, count_material
-from reassess.models import ImbalanceCategory, ImbalanceImpact
+from reassess.tactics.material import analyze_material, count_material
+from reassess.tactics.models import TacticalCategory, TacticalImpact
 
 
 def _play(fen: str, *ucis: str) -> tuple[chess.Board, chess.Board]:
@@ -24,9 +24,9 @@ class TestAnalyzeMaterial:
         notes = analyze_material(before, after)
 
         assert len(notes) == 1
-        assert notes[0].category == ImbalanceCategory.MATERIAL
+        assert notes[0].category == TacticalCategory.MATERIAL
         assert notes[0].code == "material_gain"
-        assert notes[0].impact == ImbalanceImpact.POSITIVE
+        assert notes[0].impact == TacticalImpact.POSITIVE
         assert notes[0].details == {"piece": "bishop", "delta": 3}
 
     def test_clean_material_loss(self) -> None:
@@ -37,7 +37,7 @@ class TestAnalyzeMaterial:
 
         assert len(notes) == 1
         assert notes[0].code == "material_lost"
-        assert notes[0].impact == ImbalanceImpact.NEGATIVE
+        assert notes[0].impact == TacticalImpact.NEGATIVE
         assert notes[0].details == {"piece": "rook", "delta": -5}
 
     def test_unequal_trade_lost(self) -> None:
@@ -49,7 +49,7 @@ class TestAnalyzeMaterial:
 
         assert len(notes) == 1
         assert notes[0].code == "unequal_trade_lost"
-        assert notes[0].impact == ImbalanceImpact.NEGATIVE
+        assert notes[0].impact == TacticalImpact.NEGATIVE
         assert notes[0].details == {"delta": -4}
 
     def test_exchange_won_and_lost(self) -> None:
@@ -61,7 +61,7 @@ class TestAnalyzeMaterial:
         notes = analyze_material(before, after)
         assert len(notes) == 1
         assert notes[0].code == "exchange_won"
-        assert notes[0].impact == ImbalanceImpact.POSITIVE
+        assert notes[0].impact == TacticalImpact.POSITIVE
         assert notes[0].details == {"delta": 2}
 
         # White rook takes Black bishop on c6, Black knight takes rook on c6 -> exchange_lost
@@ -71,7 +71,7 @@ class TestAnalyzeMaterial:
         notes_l = analyze_material(before_l, after_l)
         assert len(notes_l) == 1
         assert notes_l[0].code == "exchange_lost"
-        assert notes_l[0].impact == ImbalanceImpact.NEGATIVE
+        assert notes_l[0].impact == TacticalImpact.NEGATIVE
         assert notes_l[0].details == {"delta": -2}
 
     def test_pawn_promotion(self) -> None:
@@ -82,7 +82,7 @@ class TestAnalyzeMaterial:
 
         assert len(notes) == 1
         assert notes[0].code == "promotion"
-        assert notes[0].impact == ImbalanceImpact.POSITIVE
+        assert notes[0].impact == TacticalImpact.POSITIVE
         assert notes[0].details == {"promoted_to": "queen", "delta": 8}
 
         before_n, after_n = _play(fen, "a7a8n")

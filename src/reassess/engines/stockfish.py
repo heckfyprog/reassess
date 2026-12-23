@@ -3,7 +3,8 @@ import os
 
 import chess.engine
 
-from reassess.models import GameRecord, StockfishLayer
+from reassess.engines.models import StockfishLayer
+from reassess.games import GameRecord
 
 STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
 MATE_SCORE = 10000

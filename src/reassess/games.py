@@ -1,10 +1,43 @@
 import io
+from dataclasses import dataclass
 from pathlib import Path
 
 import chess
 import chess.pgn
 
-from reassess.models import GameHeaders, GameRecord, Ply
+
+@dataclass(frozen=True, slots=True)
+class Ply:
+    number: int
+    piece: str
+    san: str
+    uci: str
+    fen_before: str
+    fen_after: str
+    clock: float | None = None
+
+    @property
+    def is_white(self) -> bool:
+        return self.piece.isupper()
+
+
+@dataclass(frozen=True, slots=True)
+class GameHeaders:
+    white: str | None = None
+    black: str | None = None
+    white_elo: int | None = None
+    black_elo: int | None = None
+    result: str | None = None
+    event: str | None = None
+    date: str | None = None
+    time_control: str | None = None
+    eco: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GameRecord:
+    headers: GameHeaders
+    plies: tuple[Ply, ...]
 
 
 def import_game_from_pgn_text(pgn_text: str) -> chess.pgn.Game:

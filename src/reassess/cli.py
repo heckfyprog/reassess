@@ -4,8 +4,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from reassess.engine import analyze_game
 from reassess.games import import_game_from_pgn_file, to_record_game
+from reassess.pipeline import analyze_game
 
 
 def build_parser() -> argparse.ArgumentParser:

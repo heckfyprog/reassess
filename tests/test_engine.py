@@ -1,20 +1,17 @@
 import chess
 import pytest
 
-from reassess import engine
-from reassess.engine import analyze_game, calc_practical_loss, classify_move, maia_weight
-from reassess.games import parse_pgn
-from reassess.models import (
-    DEFAULT_ELO,
-    GameHeaders,
-    GameRecord,
-    ImbalanceCategory,
-    ImbalanceImpact,
-    ImbalanceLayer,
-    ImbalanceNote,
-    MaiaLayer,
-    MoveClass,
-    StockfishLayer,
+from reassess import pipeline
+from reassess.engines.models import DEFAULT_ELO, MaiaLayer, MoveClass, StockfishLayer
+from reassess.engines.scoring import calc_practical_loss, classify_move, maia_weight
+from reassess.games import GameHeaders, GameRecord, parse_pgn
+from reassess.pipeline import analyze_game
+from reassess.strategy.models import StrategyLayer
+from reassess.tactics.models import (
+    TacticalCategory,
+    TacticalImpact,
+    TacticalLayer,
+    TacticalNote,
 )
 
 
@@ -76,18 +73,22 @@ class TestAnalyzeGameOrchestrator:
             MaiaLayer(ply_number=1, opponent_elo=1200, refutation_prob=0.05),
             MaiaLayer(ply_number=2, opponent_elo=1400, refutation_prob=0.0),
         )
-        imb_layers = (
-            ImbalanceLayer(
+        tactics_layers = (
+            TacticalLayer(
                 ply_number=1,
                 notes=(
-                    ImbalanceNote(
-                        category=ImbalanceCategory.MATERIAL,
+                    TacticalNote(
+                        category=TacticalCategory.MATERIAL,
                         code="test_note",
-                        impact=ImbalanceImpact.NEUTRAL,
+                        impact=TacticalImpact.NEUTRAL,
                     ),
                 ),
             ),
-            ImbalanceLayer(ply_number=2),
+            TacticalLayer(ply_number=2),
+        )
+        strategy_layers = (
+            StrategyLayer(ply_number=1),
+            StrategyLayer(ply_number=2),
         )
 
         captured_refuting: dict[int, tuple[str, ...]] = {}
@@ -104,16 +105,20 @@ class TestAnalyzeGameOrchestrator:
             captured_refuting.update(refuting_by_ply)
             return maia_layers
 
-        def fake_imbalances(
-            _record: GameRecord, best_pv: tuple[tuple[str, ...], ...] = ()
-        ) -> tuple[ImbalanceLayer, ...]:
+        def fake_tactics(
+            _record: GameRecord,
+            best_pv: tuple[tuple[str, ...], ...] = (),
+            bad_plies: set[int] | None = None,
+        ) -> tuple[TacticalLayer, ...]:
             nonlocal captured_best_pv
             captured_best_pv = best_pv
-            return imb_layers
+            assert bad_plies == set()
+            return tactics_layers
 
-        monkeypatch.setattr(engine, "analyze_stockfish", fake_sf)
-        monkeypatch.setattr(engine, "analyze_maia", fake_maia)
-        monkeypatch.setattr(engine, "analyze_imbalances", fake_imbalances)
+        monkeypatch.setattr(pipeline, "analyze_stockfish", fake_sf)
+        monkeypatch.setattr(pipeline, "analyze_maia", fake_maia)
+        monkeypatch.setattr(pipeline, "analyze_tactics", fake_tactics)
+        monkeypatch.setattr(pipeline, "analyze_strategy", lambda _rec: strategy_layers)
 
         analysis = analyze_game(record, depth=8)
 
@@ -124,9 +129,10 @@ class TestAnalyzeGameOrchestrator:
         ply1, ply2 = analysis.ply_analyses
         assert ply1.engine == sf_layers[0]
         assert ply1.human == maia_layers[0]
-        assert ply1.imbalances is not None
-        assert ply1.imbalances.notes == imb_layers[0].notes
-        assert ply1.imbalances.refutation_notes == ()
+        assert ply1.tactics is not None
+        assert ply1.tactics.notes == tactics_layers[0].notes
+        assert ply1.tactics.refutation_notes == ()
+        assert ply1.strategy == strategy_layers[0]
         # 9.0 * ((1 - 0.535) + 0.535 * 0.05) = 4.43 < 5.0 -> GOOD
         assert ply1.practical_loss == 4.43
         assert ply1.classification == MoveClass.GOOD
@@ -160,15 +166,21 @@ class TestAnalyzeGameOrchestrator:
         def raise_import_error(*_args: object, **_kwargs: object) -> tuple[MaiaLayer, ...]:
             raise ImportError("torch not installed")
 
-        def fake_imbalances(
-            _record: GameRecord, best_pv: tuple[tuple[str, ...], ...] = ()
-        ) -> tuple[ImbalanceLayer, ...]:
+        def fake_tactics(
+            _record: GameRecord,
+            best_pv: tuple[tuple[str, ...], ...] = (),
+            bad_plies: set[int] | None = None,
+        ) -> tuple[TacticalLayer, ...]:
             assert best_pv == (("d8e7", "e5f3", "e7e4"),)
-            return (ImbalanceLayer(ply_number=1),)
+            assert bad_plies == {1}
+            return (TacticalLayer(ply_number=1),)
 
-        monkeypatch.setattr(engine, "analyze_stockfish", lambda _rec, depth=12: sf_layers)
-        monkeypatch.setattr(engine, "analyze_maia", raise_import_error)
-        monkeypatch.setattr(engine, "analyze_imbalances", fake_imbalances)
+        monkeypatch.setattr(pipeline, "analyze_stockfish", lambda _rec, depth=12: sf_layers)
+        monkeypatch.setattr(pipeline, "analyze_maia", raise_import_error)
+        monkeypatch.setattr(pipeline, "analyze_tactics", fake_tactics)
+        monkeypatch.setattr(
+            pipeline, "analyze_strategy", lambda _rec: (StrategyLayer(ply_number=1),)
+        )
 
         analysis = analyze_game(single_ply_record)
 
@@ -177,5 +189,5 @@ class TestAnalyzeGameOrchestrator:
         assert ply1.human is None
         assert ply1.practical_loss == 25.0
         assert ply1.classification == MoveClass.BLUNDER
-        assert ply1.imbalances is not None
-        assert ply1.imbalances.notes == ()
+        assert ply1.tactics is not None
+        assert ply1.tactics.notes == ()
