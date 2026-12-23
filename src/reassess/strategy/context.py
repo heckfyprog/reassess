@@ -146,12 +146,9 @@ def _non_pawn_material(board: chess.Board, color: chess.Color) -> int:
 
 
 def _game_phase(board: chess.Board, white_npm: int, black_npm: int) -> GamePhase:
-    has_queens = bool(
-        board.pieces(chess.QUEEN, chess.WHITE) or board.pieces(chess.QUEEN, chess.BLACK)
-    )
     total_npm = white_npm + black_npm
 
-    if total_npm <= 20 or (has_queens and white_npm <= 13 and black_npm <= 13):
+    if total_npm <= 20 or (white_npm <= 13 and black_npm <= 13):
         return "endgame"
 
     undeveloped = _undeveloped_minors(board, chess.WHITE) + _undeveloped_minors(board, chess.BLACK)
@@ -229,11 +226,7 @@ def _build_side(
     npm: int,
 ) -> SideContext:
     half_open = frozenset(f for f in range(8) if not own_pawns[f] and bool(opp_pawns[f]))
-    (
-        pawn_attacks,
-        all_attacks,
-        attack_count,
-    ) = _attack_maps(board, color)
+    pawn_attacks, all_attacks, attack_count = _attack_maps(board, color)
     king_sq = board.king(color)
     king_wing: BoardWing = (
         file_wing(chess.square_file(king_sq)) if king_sq is not None else "center"

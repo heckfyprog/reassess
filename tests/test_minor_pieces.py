@@ -1,6 +1,7 @@
 import chess
 import pytest
 
+from reassess.strategy.context import build_context
 from reassess.strategy.imbalances.minor_pieces import (
     _classify_bishops,
     _classify_knights,
@@ -27,7 +28,7 @@ class TestBishopPair:
         fen = "4k3/P7/8/8/8/8/8/2B1K3 w - - 0 1"
         before, after = _play(fen, "a7a8b")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert any(
             n.category == ImbalanceCategory.MINOR_PIECES
@@ -61,7 +62,7 @@ class TestBishopPair:
         expected: bool,
     ) -> None:
         board = chess.Board(fen)
-        assert _is_active_bishop(board, square, color) is expected
+        assert _is_active_bishop(build_context(board), square, color) is expected
 
     def test_bad_bishop_promoted_to_active_when_active_criteria_met(self) -> None:
         # Light bishop on b5 with light-square pawns on c4, e4 (x2), g2 (weight 4 >= 4),
@@ -69,7 +70,7 @@ class TestBishopPair:
         fen = "6k1/8/8/1B6/2P1P3/8/6P1/4K3 w - - 0 1"
         board = chess.Board(fen)
 
-        assert _classify_bishops(board, chess.WHITE) == {"light": "active"}
+        assert _classify_bishops(build_context(board), chess.WHITE) == {"light": "active"}
 
     def test_bishop_pair_lost_when_opponent_keeps_both_bishops(self) -> None:
         # White has B pair (c1, e4), Black has B pair (b7, f8) and knight on c6.
@@ -77,7 +78,7 @@ class TestBishopPair:
         fen = "4kb2/1b6/2n5/8/4B3/8/8/2B1K3 w - - 0 1"
         before, after = _play(fen, "e4c6", "b7c6")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert any(
             n.code == "bishop_pair_lost" and n.impact == ImbalanceImpact.NEGATIVE for n in notes
@@ -89,7 +90,7 @@ class TestBishopPair:
         fen = "4kb2/3p4/2b5/8/3N4/8/8/2B1KB2 w - - 0 1"
         before, after = _play(fen, "d4c6", "d7c6")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert any(
             n.code == "won_bishop_pair" and n.impact == ImbalanceImpact.POSITIVE for n in notes
@@ -103,8 +104,8 @@ class TestBishopClassificationAndTrades:
         fen = "2b1k3/8/8/8/3P1P2/8/1P6/2B1K3 w - - 0 1"
         board = chess.Board(fen)
 
-        white_b = _classify_bishops(board, chess.WHITE)
-        black_b = _classify_bishops(board, chess.BLACK)
+        white_b = _classify_bishops(build_context(board), chess.WHITE)
+        black_b = _classify_bishops(build_context(board), chess.BLACK)
 
         assert white_b == {"dark": "bad"}
         assert black_b == {"light": "good"}
@@ -115,7 +116,7 @@ class TestBishopClassificationAndTrades:
         fen = "r3k3/8/8/b7/3P1P2/2B5/1P6/4K3 w - - 0 1"
         before, after = _play(fen, "c3a5", "a8a5")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
         trade_notes = [n for n in notes if n.code == "favorable_minor_trade"]
         assert len(trade_notes) == 1
         assert trade_notes[0].impact == ImbalanceImpact.POSITIVE
@@ -126,7 +127,7 @@ class TestBishopClassificationAndTrades:
         # Black initiates trade of good bishop for White's bad bishop -> unfavorable (Bxc3+)
         fen_rev = "4k3/8/8/b7/3P1P2/2B5/1P6/2R1K3 b - - 0 1"
         before_r, after_r = _play(fen_rev, "a5c3", "c1c3")
-        notes_r = analyze_minor_pieces(before_r, after_r)
+        notes_r = analyze_minor_pieces(build_context(before_r), build_context(after_r))
         unfav = [n for n in notes_r if n.code == "unfavorable_minor_trade"]
         assert len(unfav) == 1
         assert unfav[0].impact == ImbalanceImpact.NEGATIVE
@@ -158,27 +159,36 @@ class TestKnightClassificationAndOutposts:
         expected: str,
     ) -> None:
         board = chess.Board(fen)
-        assert _classify_knights(board, color)[square] == expected
+        assert _classify_knights(build_context(board), color)[square] == expected
 
     def test_knight_outpost_requires_pawn_support_and_no_enemy_adj_pawns_ahead(self) -> None:
         # White knight on d5 supported by c4 pawn, no black pawns on c/e files ahead of rank 5
         supported_fen = "4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 1"
-        assert _is_knight_outpost(chess.Board(supported_fen), chess.D5, chess.WHITE) is True
+        assert (
+            _is_knight_outpost(build_context(chess.Board(supported_fen)), chess.D5, chess.WHITE)
+            is True
+        )
 
         # Without pawn support -> not an outpost
         unsupported_fen = "4k3/8/8/3N4/8/8/8/4K3 w - - 0 1"
-        assert _is_knight_outpost(chess.Board(unsupported_fen), chess.D5, chess.WHITE) is False
+        assert (
+            _is_knight_outpost(build_context(chess.Board(unsupported_fen)), chess.D5, chess.WHITE)
+            is False
+        )
 
         # With enemy pawn on e6 (adjacent file ahead) -> not an outpost
         attackable_fen = "4k3/8/4p3/3N4/2P5/8/8/4K3 w - - 0 1"
-        assert _is_knight_outpost(chess.Board(attackable_fen), chess.D5, chess.WHITE) is False
+        assert (
+            _is_knight_outpost(build_context(chess.Board(attackable_fen)), chess.D5, chess.WHITE)
+            is False
+        )
 
     def test_quiet_move_to_outpost_emits_knight_outpost_note(self) -> None:
         # White knight moves Nf3 -> e5 supported by d4 pawn, no black pawns on d/f files ahead
         fen = "4k3/8/8/8/3P4/5N2/8/4K3 w - - 0 1"
         before, after = _play(fen, "f3e5")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         outpost_notes = [n for n in notes if n.code == "knight_outpost"]
         assert len(outpost_notes) == 1
@@ -192,7 +202,7 @@ class TestBishopVsKnightInOpenAndClosedCenters:
         fen = "2r1k3/8/8/8/2n5/8/8/4KB2 w - - 0 1"
         before, after = _play(fen, "f1c4", "c8c4")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert len(notes) == 1
         assert notes[0].code == "unfavorable_minor_trade"
@@ -207,7 +217,7 @@ class TestBishopVsKnightInOpenAndClosedCenters:
         fen = "2r1k3/2b5/8/3N4/8/8/8/4K3 w - - 0 1"
         before, after = _play(fen, "d5c7", "c8c7")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert len(notes) == 1
         assert notes[0].code == "favorable_minor_trade"
@@ -224,7 +234,7 @@ class TestBishopVsKnightInOpenAndClosedCenters:
         fen = "r3k3/8/8/n2pp3/3PPP2/2B5/1P6/4K3 w - - 0 1"
         before, after = _play(fen, "c3a5", "a8a5")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert len(notes) == 1
         assert notes[0].code == "favorable_minor_trade"
@@ -242,7 +252,7 @@ class TestBishopVsKnightInOpenAndClosedCenters:
         fen = "4k3/8/8/1n1pp3/3PPP2/2B5/1P6/2R1K3 b - - 0 1"
         before, after = _play(fen, "b5c3", "c1c3")
 
-        notes = analyze_minor_pieces(before, after)
+        notes = analyze_minor_pieces(build_context(before), build_context(after))
 
         assert len(notes) == 1
         assert notes[0].code == "unfavorable_minor_trade"

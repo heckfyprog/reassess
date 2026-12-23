@@ -1,5 +1,4 @@
-import chess
-
+from reassess.strategy.context import BoardContext
 from reassess.strategy.models import (
     ImbalanceCategory,
     ImbalanceDetailValue,
@@ -22,8 +21,8 @@ def _note(
 
 
 def analyze_pawn_structures(
-    board_before: chess.Board,
-    board_after: chess.Board,
+    ctx_before: BoardContext,
+    ctx_after: BoardContext,
 ) -> list[ImbalanceNote]:
     notes: list[ImbalanceNote] = []
     pass
