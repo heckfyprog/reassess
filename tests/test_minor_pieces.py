@@ -1,6 +1,8 @@
 import chess
 import pytest
 
+from reassess.games import parse_pgn
+from reassess.strategy.analyzer import analyze_strategy
 from reassess.strategy.context import build_context
 from reassess.strategy.imbalances.minor_pieces import (
     _classify_bishops,
@@ -261,3 +263,14 @@ class TestBishopVsKnightInOpenAndClosedCenters:
         assert notes[0].details["center"] == "closed"
         assert notes[0].details["my_piece"] == "knight"
         assert notes[0].details["opp_piece"] == "dark_bishop"
+
+
+def test_analyze_strategy_groups_same_square_minor_trade() -> None:
+    fen = "r3k3/8/8/b7/3P1P2/2B5/1P6/4K3 w - - 0 1"
+    record = parse_pgn(f'[FEN "{fen}"]\n\n1. Bxa5 Rxa5 *\n')
+
+    layers = analyze_strategy(record)
+
+    assert len(layers) == 2
+    assert any(n.code == "favorable_minor_trade" for n in layers[0].notes)
+    assert layers[1].notes == ()

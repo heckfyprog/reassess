@@ -1,8 +1,8 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import chess
 
-from reassess.games import GameRecord
+from reassess.games import GameRecord, Ply
 from reassess.strategy.context import BoardContext, build_context
 from reassess.strategy.imbalances.minor_pieces import analyze_minor_pieces
 from reassess.strategy.imbalances.pawns import analyze_pawn_structures
@@ -14,6 +14,32 @@ DETECTORS: tuple[Detector, ...] = (
     analyze_minor_pieces,
     analyze_pawn_structures,
 )
+
+
+def _capture_square(board_before: chess.Board, uci: str) -> chess.Square | None:
+    move = chess.Move.from_uci(uci)
+    if board_before.is_capture(move) or move.promotion is not None:
+        return move.to_square
+    return None
+
+
+def _iter_windows(
+    plies: tuple[Ply, ...],
+    contexts: list[BoardContext],
+) -> Iterator[tuple[int, int]]:
+    start = 0
+    total = len(plies)
+    while start < total:
+        sq = _capture_square(contexts[start].board, plies[start].uci)
+        end = start
+        if sq is not None:
+            while (
+                end + 1 < total
+                and _capture_square(contexts[end + 1].board, plies[end + 1].uci) == sq
+            ):
+                end += 1
+        yield start, end
+        start = end + 1
 
 
 def _detect_context_imbalances(
@@ -41,13 +67,17 @@ def analyze_strategy(record: GameRecord) -> tuple[StrategyLayer, ...]:
     if not plies:
         return ()
 
-    layers: list[StrategyLayer] = []
-    ctx_before = build_context(chess.Board(plies[0].fen_before))
+    contexts = [build_context(chess.Board(plies[0].fen_before))]
+    contexts.extend(build_context(chess.Board(ply.fen_after)) for ply in plies)
 
-    for ply in plies:
-        ctx_after = build_context(chess.Board(ply.fen_after))
-        notes = _detect_context_imbalances(ctx_before, ctx_after)
-        layers.append(StrategyLayer(ply_number=ply.number, notes=notes))
-        ctx_before = ctx_after
+    notes_by_idx: list[tuple[ImbalanceNote, ...]] = [() for _ in plies]
+    for start, end in _iter_windows(plies, contexts):
+        notes_by_idx[start] = _detect_context_imbalances(
+            contexts[start],
+            contexts[end + 1],
+        )
 
-    return tuple(layers)
+    return tuple(
+        StrategyLayer(ply_number=ply.number, notes=notes)
+        for ply, notes in zip(plies, notes_by_idx, strict=True)
+    )
