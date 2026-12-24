@@ -3,6 +3,7 @@ import chess
 from reassess.games import Ply
 from reassess.tactics.material import analyze_material
 from reassess.tactics.models import TacticalImpact, TacticalNote
+from reassess.tactics.motifs import analyze_motifs
 
 
 def _flip_impact(impact: TacticalImpact) -> TacticalImpact:
@@ -42,7 +43,10 @@ def detect_refutation_notes(
             break
         board_end.push(move)
 
-    raw_notes = analyze_material(board_start, board_end)
+    raw_notes = [
+        *analyze_material(board_start, board_end),
+        *analyze_motifs(board_after_ply, first_reply),
+    ]
     return tuple(
         TacticalNote(
             category=note.category,
