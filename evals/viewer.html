@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals Viewer | Reassess</title>
+<link rel="stylesheet" href="/static/css/tokens.css?v=12">
+<link rel="stylesheet" href="/static/css/base.css?v=12">
+<link rel="stylesheet" href="/static/css/layout.css?v=12">
+<link rel="stylesheet" href="/static/css/board.css?v=12">
+<link rel="stylesheet" href="/static/css/panels.css?v=12">
+<link rel="stylesheet" href="/dev-assets/dev.css?v=2">
+<style>
+  .evals-sidebar { display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 90px); overflow-y: auto; }
+  .evals-list { display: flex; flex-direction: column; gap: 6px; }
+  .evals-item {
+    display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px;
+    cursor: pointer; border: 1px solid var(--border, #333); background: transparent;
+    text-align: left; font: inherit; color: inherit;
+  }
+  .evals-item:hover, .evals-item.active { border-color: var(--accent, #5b8def); }
+  .evals-item.active { background: rgba(91, 141, 239, 0.12); }
+  .evals-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; }
+  .evals-badge.pass { background: #1f6f3f; color: #d8ffea; }
+  .evals-badge.fail { background: #8f2424; color: #ffe2e2; }
+  .evals-meta { font-size: 12px; opacity: 0.78; }
+  .evals-err { font-size: 11px; color: #ff8c8c; font-family: monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">♞ reassess · evals</a>
+  <div class="header-right">
+    <div class="theme-seg" id="theme-seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-val="system">Auto</button>
+      <button type="button" data-theme-val="dark">Dark</button>
+      <button type="button" data-theme-val="light">Light</button>
+    </div>
+  </div>
+</header>
+<main>
+  <aside class="box panel-left evals-sidebar">
+    <h2>Benchmark Cases</h2>
+    <div id="evals-summary" class="evals-meta">Loading...</div>
+    <div id="cases-list" class="evals-list"></div>
+    <h2>Games</h2>
+    <div id="games-list" class="evals-list"></div>
+    <div id="status" class="status" hidden></div>
+    <div id="players" class="players" hidden></div>
+  </aside>
+
+  <div class="play">
+    <div class="board-stage">
+      <div class="board-col">
+        <div class="player-bar" id="player-top" hidden></div>
+        <div class="board-shell" id="board-shell">
+          <div class="coords-out coords-ranks" id="coords-ranks"></div>
+          <div id="board"></div>
+          <div class="coords-out-spacer"></div>
+          <div class="coords-out coords-files" id="coords-files"></div>
+        </div>
+        <div class="player-bar" id="player-bottom" hidden></div>
+      </div>
+      <div class="gauge" title="Position evaluation"><i id="eval-bar"></i></div>
+    </div>
+    <div class="eval-chart-wrap" id="eval-chart" hidden></div>
+    <div class="game-summary" id="game-summary" hidden></div>
+  </div>
+
+  <aside class="box tools">
+    <div class="engine"><b id="eval-text">0.0</b> <span>Stockfish (cached)</span></div>
+    <ol id="moves"></ol>
+    <div id="info">Select a case or game on the left.</div>
+    <div class="controls">
+      <button id="prev-bad" title="Previous bad move">⏮</button>
+      <button id="prev" title="Previous move (←)">◀</button>
+      <button id="next" title="Next move (→)">▶</button>
+      <button id="next-bad" title="Next bad move">⏭</button>
+      <button id="flip" title="Flip board (F)">⇅</button>
+    </div>
+  </aside>
+
+  <section class="box dev-panel" id="dev-panel" aria-label="Developer Inspector"></section>
+</main>
+<script type="module">
+import { BAD_CLASSES } from "/static/js/config.js";
+import { state, el } from "/static/js/state.js";
+import { initChart, setAnalysisData, setCurrentPly } from "/static/js/eval-chart.js";
+import { setStatus, renderPlayers, renderMoves, renderCurrentPly, renderGameSummary } from "/static/js/panels.js";
+import { initDevPanel, renderDevPanel } from "/dev-assets/dev-panel.js";
+
+let evalState = { items: [], games: {}, available_games: [] };
+
+function goToPly(index) {
+  if (!state.analysis) return;
+  const maxIndex = state.analysis.plies.length - 1;
+  state.plyIndex = Math.max(-1, Math.min(maxIndex, index));
+  renderCurrentPly(null);
+  setCurrentPly(state.plyIndex);
+  renderDevPanel(state.analysis, state.plyIndex);
+}
+
+function goToBadPly(dir) {
+  if (!state.analysis) return;
+  const plies = state.analysis.plies;
+  for (let i = state.plyIndex + dir; i >= 0 && i < plies.length; i += dir) {
+    if (BAD_CLASSES.has(plies[i].classification)) return goToPly(i);
+  }
+}
+
+async function openGame(gameId, targetPlyIndex = -1) {
+  setStatus(`Loading ${gameId}...`);
+  let analysis = evalState.games?.[gameId];
+  if (!analysis) {
+    const resp = await fetch(`/api/evals/game/${gameId.split("/").map(encodeURIComponent).join("/")}`);
+    if (!resp.ok) return setStatus(`Failed to load ${gameId}`, true);
+    analysis = await resp.json();
+    evalState.games[gameId] = analysis;
+  }
+  setStatus("");
+  state.analysis = analysis;
+  state.plyIndex = -1;
+  renderPlayers(analysis);
+  renderMoves(analysis, (idx) => goToPly(idx));
+  setAnalysisData(analysis, (idx) => goToPly(idx));
+  renderGameSummary(analysis);
+  goToPly(targetPlyIndex);
+}
+
+function renderLists() {
+  const casesEl = document.getElementById("cases-list");
+  const gamesEl = document.getElementById("games-list");
+  const items = evalState.items || [];
+  const passed = items.filter((i) => i.ok).length;
+  document.getElementById("evals-summary").textContent = items.length ? `${passed}/${items.length} passed` : "No report yet.";
+
+  casesEl.innerHTML = "";
+  for (const item of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "evals-item";
+    const badge = `<span class="evals-badge ${item.ok ? "pass" : "fail"}">${item.ok ? "PASS" : "FAIL"}</span>`;
+    const loc = item.mode === "game" ? `${item.game} #${item.ply}` : "position";
+    const errs = !item.ok && item.errors?.length ? `<div class="evals-err">${item.errors.join("\n")}</div>` : "";
+    btn.innerHTML = `<div>${badge}<strong>${item.id}</strong></div><div class="evals-meta">${loc} · ${item.source || ""}</div>${errs}`;
+    btn.onclick = () => {
+      casesEl.querySelectorAll(".evals-item").forEach((n) => n.classList.remove("active"));
+      btn.classList.add("active");
+      if (item.mode === "game" && item.game) openGame(item.game, (item.ply || 1) - 1);
+      else setStatus("Position-only case.");
+    };
+    casesEl.appendChild(btn);
+  }
+
+  gamesEl.innerHTML = "";
+  for (const g of evalState.available_games || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "evals-item";
+    btn.innerHTML = `<div><strong>${g.id}</strong></div><div class="evals-meta">${g.has_cache ? "SF cached" : "no SF cache"}</div>`;
+    btn.onclick = () => {
+      gamesEl.querySelectorAll(".evals-item").forEach((n) => n.classList.remove("active"));
+      btn.classList.add("active");
+      openGame(g.id, -1);
+    };
+    gamesEl.appendChild(btn);
+  }
+}
+
+initChart();
+initDevPanel({
+  onJumpNextNote() {
+    const plies = state.analysis?.plies || [];
+    for (let i = state.plyIndex + 1; i < plies.length; i++) {
+      if (plies[i].notes?.length) return goToPly(i);
+    }
+  },
+});
+
+for (const btn of el.themeSeg?.querySelectorAll("button") || []) {
+  btn.onclick = () => {
+    state.theme = btn.dataset.themeVal || "system";
+    document.documentElement.dataset.theme = state.theme;
+  };
+}
+document.getElementById("prev").onclick = () => goToPly(state.plyIndex - 1);
+document.getElementById("next").onclick = () => goToPly(state.plyIndex + 1);
+document.getElementById("prev-bad").onclick = () => goToBadPly(-1);
+document.getElementById("next-bad").onclick = () => goToBadPly(1);
+document.getElementById("flip").onclick = () => { state.flipped = !state.flipped; renderCurrentPly(null); };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") goToPly(state.plyIndex - 1);
+  else if (e.key === "ArrowRight") goToPly(state.plyIndex + 1);
+  else if (e.key.toLowerCase() === "f") { state.flipped = !state.flipped; renderCurrentPly(null); }
+});
+
+evalState = await (await fetch("/api/evals/state")).json();
+renderLists();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[Event "Moscow"]
+[Site "?"]
+[Date "1947"]
+[Round "?"]
+[White "Tsvetkov"]
+[Black "Smyslov"]
+[Result "*"]
+[FEN "2b2rk1/p3q2p/1p1p2p1/2pP1r2/2B5/6QP/PPP2RP1/5RK1 b - - 0 1"]
+[SetUp "1"]
+
+1... Rxf2 2. Rxf2 Qe1+ 3. Bf1 Rxf2 4. Qxf2 Qe5 5. Qe2 Qd4+ 6. Kh2 Kf8 7. c4 Bf5 8. g4 Bb1 9. a3 Be4 10. Kg3 Qe5+ 11. Kf2 Qf4+ 12. Ke1 Kg7 13. Qd2 Qe5 14. Qc3 Qxc3+ 15. bxc3 g5 16. Kf2 Kf6 17. Ke3 Ke5 18. Be2 Bc2 19. Kd2 Bb1 20. Ke3 h6 21. Bf3 Bc2 22. Be2 a6 23. Kd2 Ba4 24. Ke3 b5 25. cxb5 axb5 26. Bf3 Bb3 27. Be2 Bc4 28. Bxc4 bxc4 29. a4 Kxd5 30. a5 Kc6 31. Ke4 d5+ 32. Ke5 d4 33. cxd4 c3 34. d5+ Kd7 35. a6 c2 36. a7 c1=Q 37. a8=Q Qf4# *
