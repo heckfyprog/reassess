@@ -168,6 +168,7 @@ def build_stockfish_layer(
 
     analysis: list[StockfishLayer] = []
     for i, ply in enumerate(game.plies):
+        before = evals[i]
         eval_before = evals[i].eval_cp
         after = evals[i + 1]
         eval_after = after.eval_cp
@@ -175,10 +176,16 @@ def build_stockfish_layer(
 
         refuting: tuple[str, ...] = ()
         best_pv: tuple[str, ...] = ()
+        best_move: str | None = None
         if win_loss >= MIN_CANDIDATE_WIN_LOSS:
             board_after = chess.Board(ply.fen_after)
             best_pv = _sanitize_pv(board_after, after.best_pv)
             refuting = _sanitize_refuting(board_after, after.refuting_moves, best_pv)
+
+            if before.best_pv:
+                board_before = chess.Board(ply.fen_before)
+                valid_before = _sanitize_pv(board_before, before.best_pv)
+                best_move = valid_before[0] if valid_before else None
 
         analysis.append(
             StockfishLayer(
@@ -189,6 +196,7 @@ def build_stockfish_layer(
                 win_loss=win_loss,
                 refuting_moves=refuting,
                 best_pv=best_pv,
+                best_move=best_move,
             )
         )
 
