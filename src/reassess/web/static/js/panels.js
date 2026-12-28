@@ -145,6 +145,7 @@ function createMoveItem(ply, index, onSelectPly) {
         li.classList.add("active");
     }
     li.dataset.index = String(index);
+    li.dataset.ply = String(index);
     li.addEventListener("click", () => onSelectPly(index));
     return li;
 }

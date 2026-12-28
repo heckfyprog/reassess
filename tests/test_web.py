@@ -20,7 +20,7 @@ from reassess.tactics.models import (
     TacticalLayer,
     TacticalNote,
 )
-from reassess.web.app import app
+from reassess.web.app import app, create_app
 from reassess.web.presenter import (
     format_clock,
     format_eval,
@@ -218,3 +218,27 @@ def test_presenter_formatting_helpers() -> None:
 
     assert uci_pv_to_san(chess.STARTING_FEN, ("e2e4", "e7e5", "g1f3")) == ["e4", "e5", "Nf3"]
     assert uci_pv_to_san(chess.STARTING_FEN, ("e2e4", "bad", "g1f3")) == ["e4"]
+
+
+def test_dev_routes_disabled_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("REASSESS_DEV", raising=False)
+    dev_off_client = TestClient(create_app())
+    assert dev_off_client.get("/dev").status_code == 404
+    assert dev_off_client.get("/dev-assets/dev-panel.js").status_code == 404
+
+    monkeypatch.setenv("REASSESS_DEV", "0")
+    dev_zero_client = TestClient(create_app())
+    assert dev_zero_client.get("/dev").status_code == 404
+    assert dev_zero_client.get("/dev-assets/dev-panel.js").status_code == 404
+
+
+def test_dev_routes_enabled_via_env(monkeypatch) -> None:
+    monkeypatch.setenv("REASSESS_DEV", "1")
+    dev_on_client = TestClient(create_app())
+    resp = dev_on_client.get("/dev")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "dev-panel" in resp.text
+
+    asset_resp = dev_on_client.get("/dev-assets/dev-panel.js")
+    assert asset_resp.status_code == 200
