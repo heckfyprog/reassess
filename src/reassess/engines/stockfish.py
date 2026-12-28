@@ -172,7 +172,19 @@ def build_stockfish_layer(
         eval_before = evals[i].eval_cp
         after = evals[i + 1]
         eval_after = after.eval_cp
-        cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
+
+        board_after = chess.Board(ply.fen_after)
+        outcome = board_after.outcome()
+        if outcome is not None:
+            if outcome.winner is None:
+                eval_after = 0
+            else:
+                eval_after = MATE_SCORE if outcome.winner == chess.WHITE else -MATE_SCORE
+
+        if before.best_pv and ply.uci == before.best_pv[0]:
+            cp_loss, win_loss = 0, 0.0
+        else:
+            cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
 
         refuting: tuple[str, ...] = ()
         best_pv: tuple[str, ...] = ()
