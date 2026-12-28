@@ -35,8 +35,12 @@ class GameAnalysis:
         return tuple(p for p in self.ply_analyses if p.comment is not None)
 
 
-def analyze_game(record: GameRecord, depth: int = 12) -> GameAnalysis:
-    sf_layer = analyze_stockfish(record, depth=depth)
+def analyze_game(
+    record: GameRecord,
+    depth: int = 12,
+    precomputed_sf: tuple[StockfishLayer, ...] | None = None,
+) -> GameAnalysis:
+    sf_layer = analyze_stockfish(record, depth=depth) if precomputed_sf is None else precomputed_sf
     refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
 
     try:

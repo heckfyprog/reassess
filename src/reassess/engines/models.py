@@ -4,6 +4,13 @@ from enum import StrEnum
 DEFAULT_ELO = 1500
 
 
+@dataclass(frozen=True, slots=True)
+class PositionEval:
+    eval_cp: int
+    best_pv: tuple[str, ...] = ()
+    refuting_moves: tuple[str, ...] = ()
+
+
 class MoveClass(StrEnum):
     GREAT = "great"
     GOOD = "good"

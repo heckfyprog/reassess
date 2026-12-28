@@ -1,9 +1,10 @@
 import math
 import os
+from collections.abc import Sequence
 
 import chess.engine
 
-from reassess.engines.models import StockfishLayer
+from reassess.engines.models import PositionEval, StockfishLayer
 from reassess.games import GameRecord
 
 STOCKFISH_PATH = os.getenv("STOCKFISH_PATH", "stockfish")
@@ -116,5 +117,79 @@ def analyze_stockfish(game: GameRecord, depth: int = 12) -> tuple[StockfishLayer
             )
             eval_before = eval_after
             prev_best_pv = best_pv
+
+    return tuple(analysis)
+
+
+def _sanitize_pv(board: chess.Board, pv: tuple[str, ...]) -> tuple[str, ...]:
+    sim = board.copy(stack=False)
+    valid: list[str] = []
+    for uci in pv:
+        try:
+            move = chess.Move.from_uci(uci)
+        except ValueError:
+            break
+        if move not in sim.legal_moves:
+            break
+        sim.push(move)
+        valid.append(uci)
+    return tuple(valid)
+
+
+def _sanitize_refuting(
+    board: chess.Board,
+    moves: tuple[str, ...],
+    best_pv: tuple[str, ...],
+) -> tuple[str, ...]:
+    candidates = moves if moves else best_pv[:1]
+    if not candidates:
+        return ()
+    valid: list[str] = []
+    for uci in candidates:
+        try:
+            move = chess.Move.from_uci(uci)
+        except ValueError:
+            continue
+        if move in board.legal_moves and uci not in valid:
+            valid.append(uci)
+    return tuple(valid)
+
+
+def build_stockfish_layer(
+    game: GameRecord,
+    evals: Sequence[PositionEval],
+) -> tuple[StockfishLayer, ...]:
+    if not game.plies:
+        return ()
+
+    expected = len(game.plies) + 1
+    if len(evals) != expected:
+        raise ValueError(f"Expected {expected} position evals, got {len(evals)}")
+
+    analysis: list[StockfishLayer] = []
+    for i, ply in enumerate(game.plies):
+        eval_before = evals[i].eval_cp
+        after = evals[i + 1]
+        eval_after = after.eval_cp
+        cp_loss, win_loss = calc_losses(eval_before, eval_after, ply.is_white)
+
+        refuting: tuple[str, ...] = ()
+        best_pv: tuple[str, ...] = ()
+        if win_loss >= MIN_CANDIDATE_WIN_LOSS:
+            board_after = chess.Board(ply.fen_after)
+            best_pv = _sanitize_pv(board_after, after.best_pv)
+            refuting = _sanitize_refuting(board_after, after.refuting_moves, best_pv)
+
+        analysis.append(
+            StockfishLayer(
+                ply_number=ply.number,
+                eval_before=eval_before,
+                eval_after=eval_after,
+                cp_loss=cp_loss,
+                win_loss=win_loss,
+                refuting_moves=refuting,
+                best_pv=best_pv,
+            )
+        )
 
     return tuple(analysis)

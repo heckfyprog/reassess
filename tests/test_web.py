@@ -151,7 +151,7 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
         response = client.post("/api/analyze", json={"pgn": pgn, "depth": 8})
 
     mock_analyze.assert_called_once()
-    assert mock_analyze.call_args.kwargs == {"depth": 8}
+    assert mock_analyze.call_args.kwargs == {"depth": 8, "precomputed_sf": None}
     assert response.status_code == 200
 
     data = response.json()
