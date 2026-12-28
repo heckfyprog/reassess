@@ -16,14 +16,16 @@ class TestGetBoardAfter:
         assert after_none is not board
         assert after_empty is not board
 
-    def test_pushes_legal_moves_and_stops_on_illegal(self) -> None:
-        board = chess.Board()
+    def test_pushes_tactical_moves_and_stops_on_illegal_or_quiet(self) -> None:
+        board = chess.Board("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
         original_fen = board.fen()
 
-        after = get_board_after(board, ("e2e4", "e7e5", "e1e8", "g1f3"))
-
+        after = get_board_after(board, ("e4d5", "d8d5", "e1e8", "b1c3"))
         assert board.fen() == original_fen
-        assert after.move_stack == [chess.Move.from_uci("e2e4"), chess.Move.from_uci("e7e5")]
+        assert after.move_stack == [chess.Move.from_uci("e4d5"), chess.Move.from_uci("d8d5")]
+
+        quiet = get_board_after(board, ("e4d5", "g8f6", "d5c6"))
+        assert quiet.move_stack == [chess.Move.from_uci("e4d5")]
 
 
 class TestImbalancePipeline:

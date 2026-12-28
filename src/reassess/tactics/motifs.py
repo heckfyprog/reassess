@@ -7,7 +7,7 @@ from reassess.tactics.models import TacticalCategory, TacticalImpact, TacticalNo
 def _detect_mate_threat(board_after: chess.Board, mover: chess.Color) -> TacticalNote | None:
     if board_after.is_checkmate():
         return TacticalNote(TacticalCategory.MOTIF, "checkmate", TacticalImpact.POSITIVE)
-    if board_after.is_check():
+    if board_after.is_game_over() or board_after.is_check():
         return None
     probe = board_after.copy(stack=False)
     probe.turn = mover
