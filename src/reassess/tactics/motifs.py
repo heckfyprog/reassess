@@ -35,6 +35,8 @@ def _is_valuable_target(
     is_defended = board.is_attacked_by(opponent, target_sq)
     if not is_defended:
         return target.piece_type != chess.PAWN
+    if attacker.piece_type == chess.KING:
+        return False
     return PIECE_VALUE[attacker.piece_type] < PIECE_VALUE[target.piece_type]
 
 
