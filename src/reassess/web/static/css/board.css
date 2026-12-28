@@ -1,5 +1,12 @@
 .play {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.board-stage {
+  display: flex;
   align-items: stretch;
   gap: 10px;
 }
@@ -123,6 +130,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1;
+  container-type: inline-size;
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: conic-gradient(
@@ -217,6 +225,49 @@
   z-index: 4;
 }
 
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+#board .move-badge {
+  position: absolute;
+  width: 4.5%;
+  height: 4.5%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-accent);
+  font-weight: 800;
+  font-size: 2.35cqi;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  animation: badge-pop 140ms ease-out both;
+}
+
+#board .move-badge.inaccuracy { background: var(--c-inaccuracy); }
+#board .move-badge.mistake { background: var(--c-mistake); }
+#board .move-badge.blunder { background: var(--c-blunder); }
+
+@media (prefers-reduced-motion: reduce) {
+  #board .move-badge {
+    animation: none;
+  }
+}
+
 .gauge {
   width: 16px;
   border-radius: var(--radius-sm);
@@ -248,3 +299,142 @@
 #board .bB { background-image: url("/static/pieces/bB.svg"); }
 #board .bN { background-image: url("/static/pieces/bN.svg"); }
 #board .bP { background-image: url("/static/pieces/bP.svg"); }
+
+.eval-chart-wrap {
+  position: relative;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: 6px;
+}
+
+.eval-chart-wrap[hidden] {
+  display: none;
+}
+
+.eval-chart-svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 1;
+  background: var(--chart-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.eval-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.eval-grid-label {
+  fill: var(--chart-zero);
+  font-size: 8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+  user-select: none;
+  pointer-events: none;
+}
+
+.eval-baseline {
+  stroke: var(--chart-zero);
+  stroke-width: 1;
+}
+
+.eval-area-white {
+  fill: var(--chart-white);
+}
+
+.eval-area-black {
+  fill: var(--chart-black);
+}
+
+.eval-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.eval-hover-guide {
+  stroke: var(--chart-hover);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+}
+
+.eval-cursor {
+  stroke: var(--blue);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.eval-cursor-dot {
+  fill: var(--blue);
+  stroke: var(--chart-bg);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.eval-lead-dot {
+  fill: var(--chart-line);
+  stroke: var(--chart-bg);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+.eval-marker {
+  stroke: var(--chart-bg);
+  stroke-width: 1.5;
+  pointer-events: none;
+  transition: r 0.1s ease;
+}
+
+.eval-marker.inaccuracy { fill: var(--c-inaccuracy); }
+.eval-marker.mistake { fill: var(--c-mistake); }
+.eval-marker.blunder { fill: var(--c-blunder); }
+
+.eval-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--box);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.eval-tooltip[hidden] {
+  display: none;
+}
+
+.eval-tt-move {
+  font-weight: 600;
+  color: var(--strong);
+}
+
+.eval-tt-score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.eval-tt-class {
+  font-weight: 600;
+}
+
+.eval-tt-class.inaccuracy { color: var(--c-inaccuracy); }
+.eval-tt-class.mistake { color: var(--c-mistake); }
+.eval-tt-class.blunder { color: var(--c-blunder); }

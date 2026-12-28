@@ -288,3 +288,91 @@ textarea:focus {
   background: var(--blue);
   color: var(--on-accent);
 }
+
+.game-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.game-summary[hidden] {
+  display: none;
+}
+
+.summary-side {
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.summary-identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summary-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-acc {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--strong);
+  flex-shrink: 0;
+}
+
+.summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.summary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 2px;
+  border-radius: var(--radius-sm);
+  background: var(--alt);
+}
+
+.summary-stat-val {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--strong);
+}
+
+.summary-stat.inaccuracy .summary-stat-val { color: var(--c-inaccuracy); }
+.summary-stat.mistake .summary-stat-val { color: var(--c-mistake); }
+.summary-stat.blunder .summary-stat-val { color: var(--c-blunder); }
+
+.summary-stat-lbl {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .game-summary {
+    grid-template-columns: 1fr;
+  }
+}

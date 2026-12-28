@@ -1,236 +1,344 @@
-import { START_FEN, BAD_CLASSES, MOVE_GLYPHS } from "./config.js";
-import { state, el, t } from "./state.js";
-import { renderBoard } from "./board.js";
+import {START_FEN, BAD_CLASSES, MOVE_GLYPHS} from "./config.js";
+import {state, el, t} from "./state.js";
+import {renderBoard} from "./board.js";
 
 export function setStatus(message, isError = false) {
-  if (!message) {
-    el.status.hidden = true;
-    el.status.textContent = "";
-    el.status.classList.remove("error");
-    return;
-  }
-  el.status.hidden = false;
-  el.status.textContent = message;
-  el.status.classList.toggle("error", isError);
+    if (!message) {
+        el.status.hidden = true;
+        el.status.textContent = "";
+        el.status.classList.remove("error");
+        return;
+    }
+    el.status.hidden = false;
+    el.status.textContent = message;
+    el.status.classList.toggle("error", isError);
 }
 
 function createPlayerLine(icon, name, elo, accuracy) {
-  const div = document.createElement("div");
-  div.append(document.createTextNode(`${icon} `));
+    const div = document.createElement("div");
+    div.append(document.createTextNode(`${icon} `));
 
-  const bold = document.createElement("b");
-  bold.textContent = `${name}${elo}`;
-  div.appendChild(bold);
+    const bold = document.createElement("b");
+    bold.textContent = `${name}${elo}`;
+    div.appendChild(bold);
 
-  div.append(document.createTextNode(" — "));
+    if (accuracy !== null && accuracy !== undefined) {
+        div.append(document.createTextNode(" — "));
 
-  const acc = document.createElement("span");
-  acc.className = "acc";
-  acc.textContent = `${accuracy}%`;
-  div.appendChild(acc);
+        const acc = document.createElement("span");
+        acc.className = "acc";
+        acc.textContent = `${accuracy}%`;
+        div.appendChild(acc);
+    }
 
-  return div;
+    return div;
 }
 
 export function renderPlayers() {
-  if (!state.analysis) {
-    el.players.hidden = true;
-    return;
-  }
-  const h = state.analysis.headers;
-  const wElo = !state.hideRatings && h.white_elo ? ` (${h.white_elo})` : "";
-  const bElo = !state.hideRatings && h.black_elo ? ` (${h.black_elo})` : "";
+    if (!state.analysis) {
+        el.players.hidden = true;
+        return;
+    }
+    const h = state.analysis.headers;
+    const wElo = !state.hideRatings && h.white_elo ? ` (${h.white_elo})` : "";
+    const bElo = !state.hideRatings && h.black_elo ? ` (${h.black_elo})` : "";
 
-  el.players.replaceChildren(
-    createPlayerLine("⬜", h.white, wElo, state.analysis.white_accuracy),
-    createPlayerLine("⬛", h.black, bElo, state.analysis.black_accuracy),
-  );
-  el.players.hidden = false;
+    el.players.replaceChildren(
+        createPlayerLine("⬜", h.white, wElo, state.analysis.white_accuracy),
+        createPlayerLine("⬛", h.black, bElo, state.analysis.black_accuracy),
+    );
+    el.players.hidden = false;
 }
 
 function getClocksAtPly(plies, plyIndex) {
-  let whiteClock = null;
-  let blackClock = null;
-  let hasAnyClock = false;
+    let whiteClock = null;
+    let blackClock = null;
+    let hasAnyClock = false;
 
-  for (const p of plies) {
-    if (p.clock_text) {
-      hasAnyClock = true;
-      break;
+    for (const p of plies) {
+        if (p.clock_text) {
+            hasAnyClock = true;
+            break;
+        }
     }
-  }
-  if (!hasAnyClock) {
-    return { whiteClock: null, blackClock: null };
-  }
+    if (!hasAnyClock) {
+        return {whiteClock: null, blackClock: null};
+    }
 
-  for (const p of plies) {
-    if (p.is_white && whiteClock === null && p.clock_text) whiteClock = p.clock_text;
-    if (!p.is_white && blackClock === null && p.clock_text) blackClock = p.clock_text;
-    if (whiteClock && blackClock) break;
-  }
+    for (const p of plies) {
+        if (p.is_white && whiteClock === null && p.clock_text) whiteClock = p.clock_text;
+        if (!p.is_white && blackClock === null && p.clock_text) blackClock = p.clock_text;
+        if (whiteClock && blackClock) break;
+    }
 
-  for (let i = 0; i <= plyIndex; i++) {
-    const p = plies[i];
-    if (!p || !p.clock_text) continue;
-    if (p.is_white) whiteClock = p.clock_text;
-    else blackClock = p.clock_text;
-  }
+    for (let i = 0; i <= plyIndex; i++) {
+        const p = plies[i];
+        if (!p || !p.clock_text) continue;
+        if (p.is_white) whiteClock = p.clock_text;
+        else blackClock = p.clock_text;
+    }
 
-  return { whiteClock, blackClock };
+    return {whiteClock, blackClock};
 }
 
 function fillPlayerBar(barEl, color, name, elo, clockText, isTurn) {
-  barEl.replaceChildren();
-  barEl.hidden = false;
+    barEl.replaceChildren();
+    barEl.hidden = false;
 
-  const meta = document.createElement("div");
-  meta.className = "player-meta";
+    const meta = document.createElement("div");
+    meta.className = "player-meta";
 
-  const dot = document.createElement("span");
-  dot.className = `player-dot ${color}`;
-  meta.appendChild(dot);
+    const dot = document.createElement("span");
+    dot.className = `player-dot ${color}`;
+    meta.appendChild(dot);
 
-  const nameSpan = document.createElement("span");
-  nameSpan.className = "player-name";
-  nameSpan.textContent = name;
-  meta.appendChild(nameSpan);
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "player-name";
+    nameSpan.textContent = name;
+    meta.appendChild(nameSpan);
 
-  if (!state.hideRatings && elo) {
-    const eloSpan = document.createElement("span");
-    eloSpan.className = "player-elo";
-    eloSpan.textContent = `(${elo})`;
-    meta.appendChild(eloSpan);
-  }
+    if (!state.hideRatings && elo) {
+        const eloSpan = document.createElement("span");
+        eloSpan.className = "player-elo";
+        eloSpan.textContent = `(${elo})`;
+        meta.appendChild(eloSpan);
+    }
 
-  barEl.appendChild(meta);
+    barEl.appendChild(meta);
 
-  if (clockText) {
-    const clockSpan = document.createElement("span");
-    clockSpan.className = `player-clock${isTurn ? " active" : ""}`;
-    clockSpan.textContent = clockText;
-    barEl.appendChild(clockSpan);
-  }
+    if (clockText) {
+        const clockSpan = document.createElement("span");
+        clockSpan.className = `player-clock${isTurn ? " active" : ""}`;
+        clockSpan.textContent = clockText;
+        barEl.appendChild(clockSpan);
+    }
 }
 
 export function renderPlayerBars() {
-  if (!state.analysis) {
-    el.playerTop.hidden = true;
-    el.playerBottom.hidden = true;
-    return;
-  }
+    if (!state.analysis) {
+        el.playerTop.hidden = true;
+        el.playerBottom.hidden = true;
+        return;
+    }
 
-  const h = state.analysis.headers;
-  const plies = state.analysis.plies;
-  const { whiteClock, blackClock } = getClocksAtPly(plies, state.plyIndex);
-  const whiteTurn = state.plyIndex < 0 ? true : !plies[state.plyIndex].is_white;
+    const h = state.analysis.headers;
+    const plies = state.analysis.plies;
+    const {whiteClock, blackClock} = getClocksAtPly(plies, state.plyIndex);
+    const whiteTurn = state.plyIndex < 0 ? true : !plies[state.plyIndex].is_white;
 
-  const whiteData = ["white", h.white, h.white_elo, whiteClock, whiteTurn];
-  const blackData = ["black", h.black, h.black_elo, blackClock, !whiteTurn];
+    const whiteData = ["white", h.white, h.white_elo, whiteClock, whiteTurn];
+    const blackData = ["black", h.black, h.black_elo, blackClock, !whiteTurn];
 
-  const topData = state.flipped ? whiteData : blackData;
-  const bottomData = state.flipped ? blackData : whiteData;
+    const topData = state.flipped ? whiteData : blackData;
+    const bottomData = state.flipped ? blackData : whiteData;
 
-  fillPlayerBar(el.playerTop, ...topData);
-  fillPlayerBar(el.playerBottom, ...bottomData);
+    fillPlayerBar(el.playerTop, ...topData);
+    fillPlayerBar(el.playerBottom, ...bottomData);
 }
 
 function createMoveItem(ply, index, onSelectPly) {
-  const li = document.createElement("li");
-  const glyph = MOVE_GLYPHS[ply.classification] || "";
-  li.textContent = `${ply.san}${glyph}`;
-  li.className = ply.classification;
-  if (index === state.plyIndex) {
-    li.classList.add("active");
-  }
-  li.dataset.index = String(index);
-  li.addEventListener("click", () => onSelectPly(index));
-  return li;
+    const li = document.createElement("li");
+    const glyph = MOVE_GLYPHS[ply.classification] || "";
+    li.textContent = `${ply.san}${glyph}`;
+    li.className = ply.classification;
+    if (index === state.plyIndex) {
+        li.classList.add("active");
+    }
+    li.dataset.index = String(index);
+    li.addEventListener("click", () => onSelectPly(index));
+    return li;
 }
 
 export function renderMoves(onSelectPly) {
-  if (!state.analysis) {
-    el.moves.replaceChildren();
-    return;
-  }
-
-  const plies = state.analysis.plies;
-  const frag = document.createDocumentFragment();
-
-  for (let i = 0; i < plies.length; i += 2) {
-    const whitePly = plies[i];
-    const blackPly = plies[i + 1];
-
-    const numLi = document.createElement("li");
-    numLi.className = "num";
-    numLi.textContent = String(whitePly.move_number);
-    frag.appendChild(numLi);
-
-    frag.appendChild(createMoveItem(whitePly, i, onSelectPly));
-
-    if (blackPly) {
-      frag.appendChild(createMoveItem(blackPly, i + 1, onSelectPly));
-    } else {
-      const emptyLi = document.createElement("li");
-      emptyLi.className = "num";
-      frag.appendChild(emptyLi);
+    if (!state.analysis) {
+        el.moves.replaceChildren();
+        return;
     }
-  }
 
-  el.moves.replaceChildren(frag);
+    const plies = state.analysis.plies;
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < plies.length; i += 2) {
+        const whitePly = plies[i];
+        const blackPly = plies[i + 1];
+
+        const numLi = document.createElement("li");
+        numLi.className = "num";
+        numLi.textContent = String(whitePly.move_number);
+        frag.appendChild(numLi);
+
+        frag.appendChild(createMoveItem(whitePly, i, onSelectPly));
+
+        if (blackPly) {
+            frag.appendChild(createMoveItem(blackPly, i + 1, onSelectPly));
+        } else {
+            const emptyLi = document.createElement("li");
+            emptyLi.className = "num";
+            frag.appendChild(emptyLi);
+        }
+    }
+
+    el.moves.replaceChildren(frag);
 }
 
 export function renderCurrentPly(animInfo = null) {
-  if (!state.analysis) {
-    renderBoard(START_FEN, null, null, null);
+    if (!state.analysis) {
+        renderBoard(START_FEN, null, null, null);
+        renderPlayerBars();
+        el.evalText.textContent = "0.0";
+        el.evalBar.style.height = "50%";
+        return;
+    }
+
+    const plies = state.analysis.plies;
+    const activeEls = el.moves.querySelectorAll("li.active");
+    for (const node of activeEls) node.classList.remove("active");
+
     renderPlayerBars();
-    el.evalText.textContent = "0.0";
-    el.evalBar.style.height = "50%";
-    return;
-  }
 
-  const plies = state.analysis.plies;
-  const activeEls = el.moves.querySelectorAll("li.active");
-  for (const node of activeEls) node.classList.remove("active");
+    if (state.plyIndex < 0) {
+        renderBoard(state.analysis.initial_fen, null, animInfo, null);
+        el.evalText.textContent = "0.0";
+        el.evalBar.style.height = "50%";
+        el.info.textContent = t("infoStart");
+        return;
+    }
 
-  renderPlayerBars();
+    const ply = plies[state.plyIndex];
+    const badgeClass = BAD_CLASSES.has(ply.classification) ? ply.classification : null;
+    const arrowUci =
+        badgeClass && ply.best_pv_uci && ply.best_pv_uci.length > 0
+            ? ply.best_pv_uci[0]
+            : null;
 
-  if (state.plyIndex < 0) {
-    renderBoard(state.analysis.initial_fen, null, animInfo, null);
-    el.evalText.textContent = "0.0";
-    el.evalBar.style.height = "50%";
-    el.info.textContent = t("infoStart");
-    return;
-  }
+    renderBoard(ply.fen_after, ply.uci, animInfo, arrowUci, badgeClass);
+    el.evalText.textContent = ply.eval_text;
+    el.evalBar.style.height = `${Math.max(2, Math.min(98, ply.win_percent))}%`;
 
-  const ply = plies[state.plyIndex];
-  const arrowUci =
-    BAD_CLASSES.has(ply.classification) && ply.best_pv_uci && ply.best_pv_uci.length > 0
-      ? ply.best_pv_uci[0]
-      : null;
+    el.info.replaceChildren();
+    if (ply.classification === "normal") {
+        el.info.textContent = t("infoStart");
+    } else {
+        const verdict = document.createElement("div");
+        verdict.className = `info-verdict ${ply.classification}`;
+        verdict.textContent =
+            BAD_CLASSES.has(ply.classification) && ply.best_move
+                ? `${ply.classification} (${ply.best_move})`
+                : ply.classification;
+        el.info.appendChild(verdict);
 
-  renderBoard(ply.fen_after, ply.uci, animInfo, arrowUci);
-  el.evalText.textContent = ply.eval_text;
-  el.evalBar.style.height = `${Math.max(2, Math.min(98, ply.win_percent))}%`;
+        if (ply.comment) {
+            const body = document.createElement("div");
+            body.className = "info-body";
+            body.textContent = ply.comment;
+            el.info.appendChild(body);
+        }
+    }
 
-  el.info.replaceChildren();
-  const verdict = document.createElement("div");
-  verdict.className = `info-verdict ${ply.classification}`;
-  verdict.textContent =
-    BAD_CLASSES.has(ply.classification) && ply.best_move
-      ? `${ply.classification} (${ply.best_move})`
-      : ply.classification;
-  el.info.appendChild(verdict);
+    const activeMove = el.moves.querySelector(`li[data-index="${state.plyIndex}"]`);
+    if (activeMove) {
+        activeMove.classList.add("active");
+        activeMove.scrollIntoView({block: "nearest"});
+    }
+}
 
-  if (ply.comment) {
-    const body = document.createElement("div");
-    body.className = "info-body";
-    body.textContent = ply.comment;
-    el.info.appendChild(body);
-  }
+function computeSideStats(plies, isWhite) {
+    let inaccuracies = 0;
+    let mistakes = 0;
+    let blunders = 0;
+    let cpLossSum = 0;
+    let count = 0;
 
-  const activeMove = el.moves.querySelector(`li[data-index="${state.plyIndex}"]`);
-  if (activeMove) {
-    activeMove.classList.add("active");
-    activeMove.scrollIntoView({ block: "nearest" });
-  }
+    for (const p of plies) {
+        if (p.is_white !== isWhite) continue;
+        count += 1;
+        if (p.classification === "inaccuracy") inaccuracies += 1;
+        else if (p.classification === "mistake") mistakes += 1;
+        else if (p.classification === "blunder") blunders += 1;
+        cpLossSum += Math.min(typeof p.cp_loss === "number" ? p.cp_loss : 0, 1000);
+    }
+
+    const acpl = count > 0 ? Math.round(cpLossSum / count) : 0;
+    return {inaccuracies, mistakes, blunders, acpl};
+}
+
+function createSummarySide(color, name, accuracy, stats) {
+    const card = document.createElement("div");
+    card.className = "summary-side";
+
+    const head = document.createElement("div");
+    head.className = "summary-head";
+
+    const identity = document.createElement("div");
+    identity.className = "summary-identity";
+
+    const dot = document.createElement("span");
+    dot.className = `player-dot ${color}`;
+    identity.appendChild(dot);
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "summary-name";
+    nameSpan.textContent = name;
+    identity.appendChild(nameSpan);
+
+    const accSpan = document.createElement("span");
+    accSpan.className = "summary-acc";
+    accSpan.textContent = `${accuracy}%`;
+
+    head.append(identity, accSpan);
+    card.appendChild(head);
+
+    const metrics = document.createElement("div");
+    metrics.className = "summary-metrics";
+
+    const items = [
+        {label: t("summaryInaccuracies"), value: stats.inaccuracies, cls: "inaccuracy"},
+        {label: t("summaryMistakes"), value: stats.mistakes, cls: "mistake"},
+        {label: t("summaryBlunders"), value: stats.blunders, cls: "blunder"},
+        {label: t("summaryAcpl"), value: stats.acpl, cls: "acpl"},
+    ];
+
+    for (const item of items) {
+        const cell = document.createElement("div");
+        cell.className = `summary-stat ${item.cls}`;
+
+        const valEl = document.createElement("span");
+        valEl.className = "summary-stat-val";
+        valEl.textContent = String(item.value);
+
+        const lblEl = document.createElement("span");
+        lblEl.className = "summary-stat-lbl";
+        lblEl.textContent = item.label;
+
+        cell.append(valEl, lblEl);
+        metrics.appendChild(cell);
+    }
+
+    card.appendChild(metrics);
+    return card;
+}
+
+export function clearGameSummary() {
+    if (!el.gameSummary) return;
+    el.gameSummary.replaceChildren();
+    el.gameSummary.hidden = true;
+}
+
+export function renderGameSummary() {
+    if (!el.gameSummary) return;
+    if (!state.analysis || state.analysis.white_accuracy == null || state.analysis.black_accuracy == null) {
+        clearGameSummary();
+        return;
+    }
+
+    const h = state.analysis.headers;
+    const plies = state.analysis.plies;
+    const whiteStats = computeSideStats(plies, true);
+    const blackStats = computeSideStats(plies, false);
+
+    el.gameSummary.replaceChildren(
+        createSummarySide("white", h.white, state.analysis.white_accuracy, whiteStats),
+        createSummarySide("black", h.black, state.analysis.black_accuracy, blackStats),
+    );
+    el.gameSummary.hidden = false;
 }

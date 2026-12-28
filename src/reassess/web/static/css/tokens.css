@@ -43,6 +43,15 @@
   --thumb-border: #ffffff;
   --thumb-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 
+  /* Eval chart */
+  --chart-bg: light-dark(#d4d2cd, #404349);
+  --chart-white: light-dark(#ffffff, #e4e6eb);
+  --chart-black: light-dark(#3a3d42, #17191c);
+  --chart-line: light-dark(#6b7078, #9aa0a8);
+  --chart-zero: light-dark(rgba(58, 61, 66, 0.55), rgba(228, 230, 235, 0.5));
+  --chart-grid: light-dark(rgba(58, 61, 66, 0.2), rgba(228, 230, 235, 0.18));
+  --chart-hover: light-dark(rgba(58, 61, 66, 0.4), rgba(228, 230, 235, 0.4));
+
   /* Radii & layout dimensions */
   --radius-sm: 4px;
   --radius-md: 6px;
