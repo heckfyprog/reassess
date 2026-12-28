@@ -17,7 +17,11 @@ from reassess.games import import_game_from_pgn_file, to_record_game
 from reassess.pipeline import analyze_game
 from reassess.strategy.analyzer import detect_window_imbalances
 from reassess.strategy.context import build_context
-from reassess.strategy.imbalances.minor_pieces import _classify_bishops, analyze_minor_pieces
+from reassess.strategy.imbalances.minor_pieces import (
+    _classify_bishops,
+    _classify_knights,
+    analyze_minor_pieces,
+)
 from reassess.strategy.imbalances.pawns import analyze_pawn_structures
 
 CASES_DIR = EVALS_DIR / "cases"
@@ -103,12 +107,32 @@ def _check_bishop_types(board: chess.Board, expected: dict) -> list[str]:
     return errs
 
 
+def _check_knight_types(board: chess.Board, expected: dict) -> list[str]:
+    ctx = build_context(board)
+    by_side = {
+        "white": {
+            chess.square_name(sq): kt for sq, kt in _classify_knights(ctx, chess.WHITE).items()
+        },
+        "black": {
+            chess.square_name(sq): kt for sq, kt in _classify_knights(ctx, chess.BLACK).items()
+        },
+    }
+    errs: list[str] = []
+    for key, want in expected.items():
+        side, sq_name = key.split("_", 1)
+        got = by_side[side].get(sq_name)
+        allowed = [want] if isinstance(want, str) else list(want)
+        if got not in allowed:
+            errs.append(f"KNIGHT_TYPE {key}: got={got!r}, expected={want!r}")
+    return errs
+
+
 def _eval_case(
     case: dict, depth: int, mem_cache: dict, *, auto_sf: bool, no_sf: bool
 ) -> tuple[bool, list[str]]:
     errors: list[str] = []
 
-    if "bishop_type" in case:
+    if "bishop_type" in case or "knight_type" in case:
         if "fen" in case:
             board = chess.Board(case["fen"])
             for san in case.get("moves", "").split():
@@ -119,7 +143,10 @@ def _eval_case(
             )
             ply_data = game_payload["plies"][case["ply"] - 1]
             board = chess.Board(ply_data["fen_after"])
-        errors.extend(_check_bishop_types(board, case["bishop_type"]))
+        if "bishop_type" in case:
+            errors.extend(_check_bishop_types(board, case["bishop_type"]))
+        if "knight_type" in case:
+            errors.extend(_check_knight_types(board, case["knight_type"]))
         return not errors, errors
 
     if "fen" in case:
@@ -382,10 +409,10 @@ def main() -> None:
     report_items: list[dict] = []
 
     for path in sorted(CASES_DIR.rglob("*.toml")):
-        suite = path.parent.name if path.parent != CASES_DIR else ""
+        path_tags = set(path.relative_to(CASES_DIR).with_suffix("").parts)
         for case in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):
             mode = "position" if "fen" in case else "game"
-            tags = set(case.get("tags", ())) | {path.stem, suite, case.get("detector", "")}
+            tags = set(case.get("tags", ())) | path_tags | {case.get("detector", "")}
             if (args.mode and mode != args.mode) or (args.only and args.only not in tags):
                 continue
 

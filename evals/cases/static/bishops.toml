@@ -1,0 +1,50 @@
+[[case]]
+id = "static_cramling_yrjola_1984_bishops"
+game = "imbalances/cramling_yrjola_1984"
+ply = 29
+source = "Cramling-Yrjola, Gausdal 1984"
+desc = "After 15.Bxf3: White e3-bishop is good, Black g7-bishop is bad"
+tags = ["bishops", "static_type"]
+bishop_type = { white_dark = "good", black_dark = "bad" }
+
+[[case]]
+id = "static_bad_c2_bishop"
+fen = "r2r2k1/ppp1qppp/4pn2/8/2P1PP2/1P6/P1B1Q1PP/3R1R1K w - - 0 1"
+source = "Middlegame position"
+desc = "White c2-bishop is bad (blocked by central light-squared pawns)"
+tags = ["bishops", "static_type"]
+bishop_type = { white_light = "bad" }
+
+[[case]]
+id = "static_bad_d3_bishop"
+fen = "2rn2k1/2prq1pp/1p3p2/pP1Pp3/P3P2P/2RB2P1/2R2P2/2Q4K w - - 0 1"
+source = "Middlegame position"
+desc = "White d3-bishop is bad (central pawns on light squares)"
+tags = ["bishops", "static_type"]
+bishop_type = { white_light = "bad" }
+
+[[case]]
+id = "static_botvinnik_kan_1939_active_bishop"
+fen = "2br2k1/5pp1/1p4qp/2pBpP2/2P1P3/P6P/2Q3P1/5RK1 w - - 0 1"
+source = "Botvinnik-Kan, Leningrad 1939"
+desc = "White d5-bishop is active despite light-squared pawns; Black c8-bishop is good"
+tags = ["bishops", "static_type"]
+bishop_type = { white_light = "active", black_light = "good" }
+
+[[case]]
+id = "static_opposite_bishops_types"
+game = "imbalances/opposite_bishops_middlegame"
+ply = 1
+source = "Middlegame position"
+desc = "White b3-bishop is bad, Black g7-bishop is good"
+tags = ["bishops", "static_type"]
+bishop_type = { white_light = "bad", black_dark = "good" }
+
+[[case]]
+id = "static_tsvetkov_smyslov_1947_bishops"
+game = "imbalances/tsvetkov_smyslov_1947"
+ply = 14
+source = "Tsvetkov-Smyslov, Moscow 1947"
+desc = "After 7...Bf5: White light-squared bishop is bad, Black dark-squared bishop is good"
+tags = ["bishops", "static_type"]
+bishop_type = { white_light = "bad", black_dark = "good" }

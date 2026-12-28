@@ -1,0 +1,156 @@
+# Full-game benchmark template: von Scheve - Teichmann, Berlin 1907 (34 plies)
+# Refine expected codes as additional strategic/tactical detectors are implemented.
+
+[[case]]
+id = "vs_t_1907_01_e4"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 1
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "1.e4 occupies center and opens lines for queen and bishop"
+tags = ["full_games", "opening", "center"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_02_e5"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 2
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "1...e5 contests central control and opens lines"
+tags = ["full_games", "opening", "center"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_03_nf3"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 3
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "2.Nf3 develops knight toward center with tempo against e5"
+tags = ["full_games", "opening", "development"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_04_nc6"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 4
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "2...Nc6 develops knight and defends e5"
+tags = ["full_games", "opening", "development"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_05_bc4"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 5
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "3.Bc4 develops bishop to active diagonal targeting f7"
+tags = ["full_games", "opening", "development"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_06_bc5"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 6
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "3...Bc5 develops bishop to active central diagonal"
+tags = ["full_games", "opening", "development"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_13_a4"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 13
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "7.a4 premature flank pawn push while queenside is undeveloped"
+tags = ["full_games", "development", "initiative"]
+class = ["inaccuracy", "mistake"]
+
+[[case]]
+id = "vs_t_1907_15_a5"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 15
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "8.a5 wastes time without improving development"
+tags = ["full_games", "development"]
+class = ["inaccuracy", "mistake"]
+
+[[case]]
+id = "vs_t_1907_17_h3"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 17
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "9.h3 weakens kingside pawn shield and creates g3/h3 targets"
+tags = ["full_games", "king_safety", "pawns"]
+class = ["inaccuracy", "mistake", "blunder"]
+
+[[case]]
+id = "vs_t_1907_19_dxe5"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 19
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "10.dxe5 opens center lines favoring the better-developed side (Black)"
+tags = ["full_games", "development", "center"]
+class = ["inaccuracy", "mistake"]
+
+[[case]]
+id = "vs_t_1907_21_nxe5"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 21
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "11.Nxe5 removes White's f3-knight, key defender of the castled king"
+tags = ["full_games", "king_safety"]
+class = ["inaccuracy", "mistake", "blunder"]
+
+[[case]]
+id = "vs_t_1907_23_nd2"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 23
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "12.Nd2 allows decisive kingside sacrifice 12...Bxh3"
+tags = ["full_games", "tactics", "king_safety"]
+class = ["mistake", "blunder"]
+
+[[case]]
+id = "vs_t_1907_24_bxh3"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 24
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "12...Bxh3 13.gxh3: bishop sacrifice shatters White's kingside pawn structure"
+tags = ["full_games", "pawns", "king_safety", "tactics"]
+class = ["best", "excellent", "good"]
+expect = ["damaged_opp_structure"]
+
+[[case]]
+id = "vs_t_1907_26_qg3"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 26
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "13...Qg3+ invades weakened g3 square exploiting the f2 pin"
+tags = ["full_games", "tactics", "king_safety"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_28_qxh3"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 28
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "14...Qxh3+ destroys second kingside shield pawn"
+tags = ["full_games", "tactics", "king_safety"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_30_ng4"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 30
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "15...Ng4 brings knight into decisive mating attack on h2/f2"
+tags = ["full_games", "tactics", "king_safety"]
+class = ["best", "excellent", "good"]
+
+[[case]]
+id = "vs_t_1907_34_bxf2"
+game = "full_games/von_scheve_teichmann_1907"
+ply = 34
+source = "von Scheve-Teichmann, Berlin 1907"
+desc = "17...Bxf2 seals mating net against White's king (0-1)"
+tags = ["full_games", "tactics", "king_safety"]
+class = ["best", "excellent", "good"]

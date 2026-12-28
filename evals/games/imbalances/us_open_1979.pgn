@@ -1,0 +1,11 @@
+[Event "US Open"]
+[Site "?"]
+[Date "1979"]
+[Round "?"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[FEN "r2q3r/4npk1/1p1p1b1p/p1npp1pP/4P1P1/2NBBP2/PP1Q4/1KR4R w - - 0 22"]
+[SetUp "1"]
+
+22. Kc2 Nc8 23. Kd1 Na7 24. Bb5 Nxb5 25. Nxb5 Qd7 26. Qe2 Rhc8 27. Ke1 Bd8 28. Kf2 a4 29. Bd2 Be7 30. Kg2 Bd8 31. Rc2 Nb7 32. Rxc8 Rxc8 33. Rc1 Rxc1 34. Bxc1 Nc5 35. Be3 Be7 36. Bxc5 bxc5 37. Qc4 Qb7 38. Qxa4 Qb6 39. Qc4 Bf8 40. a4 Qa6 41. Kf2 Be7 42. Ke2 Kf8 43. Kd3 Bd8 44. Nc3 Qa7 45. Qb5 Qe7 46. a5 Qa7 47. a6 Ke7 48. Qb7+ Qxb7 49. axb7 Bc7 *

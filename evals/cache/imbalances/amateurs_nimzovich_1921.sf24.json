@@ -1,0 +1,1033 @@
+{
+  "game": "imbalances/amateurs_nimzovich_1921",
+  "depth": 24,
+  "evals": [
+    {
+      "eval_cp": 20,
+      "best_pv": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6",
+        "e1g1",
+        "f6e4",
+        "f1e1",
+        "e4d6"
+      ],
+      "refuting_moves": [
+        "e2e4"
+      ]
+    },
+    {
+      "eval_cp": 18,
+      "best_pv": [
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6",
+        "e1g1",
+        "f6e4",
+        "f1e1",
+        "e4d6",
+        "f3e5"
+      ],
+      "refuting_moves": [
+        "e7e5"
+      ]
+    },
+    {
+      "eval_cp": 32,
+      "best_pv": [
+        "d2d4",
+        "d7d5",
+        "b1c3",
+        "g8f6",
+        "e4e5",
+        "f6d7",
+        "f2f4",
+        "c7c5",
+        "g1f3",
+        "b8c6"
+      ],
+      "refuting_moves": [
+        "d2d4",
+        "b1c3"
+      ]
+    },
+    {
+      "eval_cp": 28,
+      "best_pv": [
+        "d7d5",
+        "b1c3",
+        "g8f6",
+        "e4e5",
+        "f6d7",
+        "f2f4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "c1e3"
+      ],
+      "refuting_moves": [
+        "d7d5"
+      ]
+    },
+    {
+      "eval_cp": 31,
+      "best_pv": [
+        "b1c3",
+        "g8f6",
+        "e4e5",
+        "f6d7",
+        "f2f4",
+        "c7c5",
+        "g1f3",
+        "b8c6",
+        "c1e3",
+        "c5d4"
+      ],
+      "refuting_moves": [
+        "b1c3"
+      ]
+    },
+    {
+      "eval_cp": 34,
+      "best_pv": [
+        "g8f6",
+        "e4e5",
+        "f6d7",
+        "f2f4",
+        "c7c5",
+        "g1f3",
+        "c5d4",
+        "c3b5",
+        "b8c6",
+        "b5d4"
+      ],
+      "refuting_moves": [
+        "g8f6"
+      ]
+    },
+    {
+      "eval_cp": 62,
+      "best_pv": [
+        "e4e5",
+        "g8e7",
+        "a2a3",
+        "b4c3",
+        "b2c3",
+        "c7c5",
+        "d1g4",
+        "c5d4",
+        "g4g7",
+        "h8g8"
+      ],
+      "refuting_moves": [
+        "e4e5"
+      ]
+    },
+    {
+      "eval_cp": 23,
+      "best_pv": [
+        "e6d5",
+        "f1d3",
+        "g8f6",
+        "a2a3",
+        "b4a5",
+        "g1f3",
+        "e8g8",
+        "e1g1",
+        "c8g4",
+        "c3e2"
+      ],
+      "refuting_moves": [
+        "e6d5"
+      ]
+    },
+    {
+      "eval_cp": 11,
+      "best_pv": [
+        "f1d3",
+        "g8f6",
+        "a2a3",
+        "b4c3",
+        "b2c3",
+        "e8g8",
+        "g1e2",
+        "f8e8",
+        "e1g1",
+        "c7c5"
+      ],
+      "refuting_moves": [
+        "f1d3"
+      ]
+    },
+    {
+      "eval_cp": 8,
+      "best_pv": [
+        "g8f6",
+        "f1d3",
+        "e8g8",
+        "e1g1",
+        "c8g4",
+        "c1g5",
+        "b4c3",
+        "b2c3",
+        "d8d6",
+        "h2h3"
+      ],
+      "refuting_moves": [
+        "g8f6"
+      ]
+    },
+    {
+      "eval_cp": 20,
+      "best_pv": [
+        "f1d3",
+        "b8c6",
+        "e1g1",
+        "g8e7",
+        "a2a3",
+        "b4c3",
+        "b2c3",
+        "d8d7",
+        "h2h3",
+        "g4h5"
+      ],
+      "refuting_moves": [
+        "h2h3"
+      ]
+    },
+    {
+      "eval_cp": 10,
+      "best_pv": [
+        "g8f6",
+        "e1g1",
+        "b4c3",
+        "b2c3",
+        "e8g8",
+        "h2h3",
+        "g4h5",
+        "f3e5",
+        "h5e2",
+        "d1e2"
+      ],
+      "refuting_moves": [
+        "g8f6"
+      ]
+    },
+    {
+      "eval_cp": 19,
+      "best_pv": [
+        "e1g1",
+        "e8g8",
+        "h2h3",
+        "g4h5",
+        "f3h4",
+        "h5e2",
+        "c3e2",
+        "b4d6",
+        "f1e1",
+        "b8d7"
+      ],
+      "refuting_moves": [
+        "e1g1"
+      ]
+    },
+    {
+      "eval_cp": 12,
+      "best_pv": [
+        "e8g8",
+        "h2h3",
+        "g4h5",
+        "f3h4",
+        "h5e2",
+        "c3e2",
+        "b4d6",
+        "c1g5",
+        "h7h6",
+        "g5e7"
+      ],
+      "refuting_moves": [
+        "e8g8"
+      ]
+    },
+    {
+      "eval_cp": 29,
+      "best_pv": [
+        "h2h3",
+        "g4f5",
+        "a2a3",
+        "b4c3",
+        "b2c3",
+        "e8g8",
+        "c3c4",
+        "f5e4",
+        "c2c3",
+        "d5c4"
+      ],
+      "refuting_moves": [
+        "h2h3",
+        "c3a4"
+      ]
+    },
+    {
+      "eval_cp": 8,
+      "best_pv": [
+        "e7g6",
+        "f4g3",
+        "e8g8",
+        "h2h3",
+        "g4f3",
+        "e2f3",
+        "b4c3",
+        "b2c3",
+        "c6a5",
+        "f3e2"
+      ],
+      "refuting_moves": [
+        "e8g8",
+        "e7g6",
+        "b4c3"
+      ]
+    },
+    {
+      "eval_cp": 24,
+      "best_pv": [
+        "d1d2",
+        "e8g8",
+        "a1e1",
+        "d6f4",
+        "d2f4",
+        "g4h5",
+        "f4g5",
+        "h5g6",
+        "g5d2",
+        "d8d6"
+      ],
+      "refuting_moves": [
+        "d1d2"
+      ]
+    },
+    {
+      "eval_cp": 7,
+      "best_pv": [
+        "g4e2",
+        "c3e2",
+        "e8g8",
+        "e5d3",
+        "d6f4",
+        "d3f4",
+        "e7f5",
+        "c2c3",
+        "c6e7",
+        "e2g3"
+      ],
+      "refuting_moves": [
+        "g4e2"
+      ]
+    },
+    {
+      "eval_cp": 16,
+      "best_pv": [
+        "c3e2",
+        "e8g8",
+        "c2c3",
+        "d6e5",
+        "f4e5",
+        "c6e5",
+        "d4e5",
+        "d8d7",
+        "d1d2",
+        "a8d8"
+      ],
+      "refuting_moves": [
+        "c3e2"
+      ]
+    },
+    {
+      "eval_cp": 5,
+      "best_pv": [
+        "e8g8",
+        "c2c3",
+        "d6e5",
+        "f4e5",
+        "c6e5",
+        "d4e5",
+        "d8d7",
+        "d1d2",
+        "a8d8",
+        "a1e1"
+      ],
+      "refuting_moves": [
+        "e8g8",
+        "d6e5"
+      ]
+    },
+    {
+      "eval_cp": 11,
+      "best_pv": [
+        "f4e5",
+        "c6e5",
+        "d4e5",
+        "e8g8",
+        "d1d3",
+        "c7c6",
+        "a1e1",
+        "d8b6",
+        "d3c3",
+        "a7a5"
+      ],
+      "refuting_moves": [
+        "f4e5"
+      ]
+    },
+    {
+      "eval_cp": 13,
+      "best_pv": [
+        "c6e5",
+        "d4e5",
+        "e8g8",
+        "d1d3",
+        "c7c6",
+        "a1e1",
+        "d8b6",
+        "e2g3",
+        "a8e8",
+        "d3c3"
+      ],
+      "refuting_moves": [
+        "c6e5"
+      ]
+    },
+    {
+      "eval_cp": 10,
+      "best_pv": [
+        "d4e5",
+        "e8g8",
+        "d1d3",
+        "c7c6",
+        "a1e1",
+        "d8b6",
+        "d3c3",
+        "a7a5",
+        "a2a3",
+        "a5a4"
+      ],
+      "refuting_moves": [
+        "d4e5"
+      ]
+    },
+    {
+      "eval_cp": 8,
+      "best_pv": [
+        "e8g8",
+        "d1d3",
+        "c7c6",
+        "a1e1",
+        "d8b6",
+        "d3c3",
+        "a7a5",
+        "a2a3",
+        "a5a4",
+        "h2h3"
+      ],
+      "refuting_moves": [
+        "e8g8"
+      ]
+    },
+    {
+      "eval_cp": 24,
+      "best_pv": [
+        "d1d3",
+        "e8g8",
+        "a1e1",
+        "a8e8",
+        "e2f4",
+        "e7g6",
+        "f4d5",
+        "e8d8",
+        "e1d1",
+        "d7e6"
+      ],
+      "refuting_moves": [
+        "d1d3"
+      ]
+    },
+    {
+      "eval_cp": 0,
+      "best_pv": [
+        "e8g8",
+        "e2g3",
+        "f7f6",
+        "e5f6",
+        "f8f6",
+        "g3e4",
+        "f6b6",
+        "d1d3",
+        "d7b5",
+        "e4f2"
+      ],
+      "refuting_moves": [
+        "e8g8"
+      ]
+    },
+    {
+      "eval_cp": 29,
+      "best_pv": [
+        "d1d3",
+        "d5d4",
+        "e2g3",
+        "a7a6",
+        "b2b4",
+        "d7c6",
+        "a2a3",
+        "h7h5",
+        "h2h3",
+        "c6c3"
+      ],
+      "refuting_moves": [
+        "d1d3",
+        "c2c3",
+        "f1f3"
+      ]
+    },
+    {
+      "eval_cp": 15,
+      "best_pv": [
+        "e7f5",
+        "f1f2",
+        "h8e8",
+        "d1d3",
+        "c7c5",
+        "e2g3",
+        "f5g3",
+        "d3g3",
+        "f7f6",
+        "a1e1"
+      ],
+      "refuting_moves": [
+        "e7f5"
+      ]
+    },
+    {
+      "eval_cp": 23,
+      "best_pv": [
+        "d1e1",
+        "c7c5",
+        "e1f2",
+        "d8c8",
+        "a1d1",
+        "g7g6",
+        "h2h3",
+        "c8c7",
+        "d1d2",
+        "h8f8"
+      ],
+      "refuting_moves": [
+        "d1e1"
+      ]
+    },
+    {
+      "eval_cp": -10,
+      "best_pv": [
+        "c7c5",
+        "b3a3",
+        "d7b5",
+        "a1e1",
+        "e7c6",
+        "a3b3",
+        "b5b3",
+        "a2b3",
+        "h8e8",
+        "e2g3"
+      ],
+      "refuting_moves": [
+        "c7c5",
+        "h8e8"
+      ]
+    },
+    {
+      "eval_cp": -7,
+      "best_pv": [
+        "b3a3",
+        "d7b5",
+        "e2d4",
+        "b5b6",
+        "f1f2",
+        "h8e8",
+        "d4f3",
+        "f7f6",
+        "a1e1",
+        "e7c6"
+      ],
+      "refuting_moves": [
+        "b3a3"
+      ]
+    },
+    {
+      "eval_cp": -13,
+      "best_pv": [
+        "h7h5",
+        "b3a3",
+        "d8c8",
+        "b2b4",
+        "c5b4",
+        "a3b4",
+        "c8c4",
+        "b4b2",
+        "h5h4",
+        "h2h3"
+      ],
+      "refuting_moves": [
+        "h7h5"
+      ]
+    },
+    {
+      "eval_cp": -11,
+      "best_pv": [
+        "b3a3",
+        "d8c8",
+        "b2b4",
+        "c5b4",
+        "a3b4",
+        "c8c4",
+        "b4b2",
+        "e7f5",
+        "h2h3",
+        "h5h4"
+      ],
+      "refuting_moves": [
+        "b3a3"
+      ]
+    },
+    {
+      "eval_cp": -106,
+      "best_pv": [
+        "e7f5",
+        "f1f3",
+        "h5h4",
+        "f3h3",
+        "a7a6",
+        "b3c2",
+        "h8e8",
+        "e2c1",
+        "d5d4",
+        "c3d4"
+      ],
+      "refuting_moves": [
+        "h5h4",
+        "e7f5"
+      ]
+    },
+    {
+      "eval_cp": -86,
+      "best_pv": [
+        "e2g1",
+        "h5h4",
+        "g1h3",
+        "f7f6",
+        "f1f2",
+        "a7a6",
+        "f2d2",
+        "h8e8",
+        "h3f2",
+        "d5d4"
+      ],
+      "refuting_moves": [
+        "e2g1"
+      ]
+    },
+    {
+      "eval_cp": -113,
+      "best_pv": [
+        "h5h4",
+        "g1h3",
+        "f7f6",
+        "f1f2",
+        "d5d4",
+        "f2d2",
+        "h8e8",
+        "c3d4",
+        "c5d4",
+        "h3g1"
+      ],
+      "refuting_moves": [
+        "h5h4"
+      ]
+    },
+    {
+      "eval_cp": -114,
+      "best_pv": [
+        "g1h3",
+        "f7f6",
+        "f1f2",
+        "d5d4",
+        "c3d4",
+        "c5d4",
+        "f2d2",
+        "h8e8",
+        "h3g1",
+        "f6e5"
+      ],
+      "refuting_moves": [
+        "g1h3"
+      ]
+    },
+    {
+      "eval_cp": -95,
+      "best_pv": [
+        "f7f6",
+        "f1f2",
+        "d5d4",
+        "f2d2",
+        "h8e8",
+        "h3g1",
+        "g7g5",
+        "c3d4",
+        "c5d4",
+        "e5e6"
+      ],
+      "refuting_moves": [
+        "f7f6"
+      ]
+    },
+    {
+      "eval_cp": -103,
+      "best_pv": [
+        "f1f2",
+        "f7f6",
+        "f2d2",
+        "h8e8",
+        "h3g1",
+        "g7g5",
+        "c3d4",
+        "f6e5",
+        "f4e5",
+        "c5d4"
+      ],
+      "refuting_moves": [
+        "f1f2"
+      ]
+    },
+    {
+      "eval_cp": -94,
+      "best_pv": [
+        "c5d4",
+        "f1f2",
+        "f7f6",
+        "f2d2",
+        "h8e8",
+        "h3g1",
+        "g7g5",
+        "e5e6",
+        "d7d6",
+        "f4g5"
+      ],
+      "refuting_moves": [
+        "c5d4"
+      ]
+    },
+    {
+      "eval_cp": -103,
+      "best_pv": [
+        "f1f2",
+        "f7f6",
+        "f2d2",
+        "h8e8",
+        "h3g1",
+        "f6e5",
+        "f4e5",
+        "g7g5",
+        "e5e6",
+        "d7d6"
+      ],
+      "refuting_moves": [
+        "f1f2"
+      ]
+    },
+    {
+      "eval_cp": -291,
+      "best_pv": [
+        "f5e3",
+        "f1f2",
+        "d7d5",
+        "f2e2",
+        "f7f6",
+        "d3b3",
+        "d5e4",
+        "h1g1",
+        "h8e8",
+        "b3f7"
+      ],
+      "refuting_moves": [
+        "f5e3"
+      ]
+    },
+    {
+      "eval_cp": -327,
+      "best_pv": [
+        "f1f3",
+        "d7d5",
+        "d3b3",
+        "d5a5",
+        "e1g1",
+        "f7f6",
+        "e5f6",
+        "g7f6",
+        "h3f2",
+        "h8e8"
+      ],
+      "refuting_moves": [
+        "f1f3"
+      ]
+    },
+    {
+      "eval_cp": -373,
+      "best_pv": [
+        "d7d5",
+        "f2e2",
+        "f7f6",
+        "h1g1",
+        "h8e8",
+        "d3h7",
+        "a7a6",
+        "a2a3",
+        "g7g5",
+        "f4g5"
+      ],
+      "refuting_moves": [
+        "d7d5"
+      ]
+    },
+    {
+      "eval_cp": -390,
+      "best_pv": [
+        "d3e2",
+        "f7f6",
+        "e2f3",
+        "d5a2",
+        "f2e2",
+        "h8f8",
+        "e5f6",
+        "g7f6",
+        "f4f5",
+        "a2a5"
+      ],
+      "refuting_moves": [
+        "d3e2"
+      ]
+    },
+    {
+      "eval_cp": -449,
+      "best_pv": [
+        "f7f6",
+        "e5f6",
+        "g7f6",
+        "f2f3",
+        "d5c6",
+        "d3d2",
+        "h8g8",
+        "f3f2",
+        "a7a6",
+        "b2b4"
+      ],
+      "refuting_moves": [
+        "f7f6"
+      ]
+    },
+    {
+      "eval_cp": -488,
+      "best_pv": [
+        "e5f6",
+        "g7f6",
+        "f2e2",
+        "h8g8",
+        "e1g1",
+        "a7a6",
+        "b2b3",
+        "g8e8",
+        "a3a4",
+        "e3f5"
+      ],
+      "refuting_moves": [
+        "e5f6"
+      ]
+    },
+    {
+      "eval_cp": -517,
+      "best_pv": [
+        "g7f6",
+        "b2b4",
+        "a7a6",
+        "f2d2",
+        "h8g8",
+        "e1g1",
+        "g8e8",
+        "g1c1",
+        "e3f5",
+        "d3f3"
+      ],
+      "refuting_moves": [
+        "g7f6"
+      ]
+    },
+    {
+      "eval_cp": -539,
+      "best_pv": [
+        "b2b4",
+        "a7a6",
+        "f2e2",
+        "h8g8",
+        "e1g1",
+        "g8e8",
+        "b4b5",
+        "a6b5",
+        "h3f2",
+        "d5c4"
+      ],
+      "refuting_moves": [
+        "b2b4"
+      ]
+    },
+    {
+      "eval_cp": -600,
+      "best_pv": [
+        "h8e8",
+        "e1g1",
+        "e8e4",
+        "f2e2",
+        "a7a6",
+        "h3f2",
+        "e4e5",
+        "f2h3",
+        "e5f5",
+        "g1e1"
+      ],
+      "refuting_moves": [
+        "h8e8"
+      ]
+    },
+    {
+      "eval_cp": -641,
+      "best_pv": [
+        "h1g1",
+        "e8e4",
+        "f2d2",
+        "a7a6",
+        "a3a4",
+        "d8c8",
+        "h3f2",
+        "e4e5",
+        "f2d1",
+        "c8c1"
+      ],
+      "refuting_moves": [
+        "h1g1"
+      ]
+    },
+    {
+      "eval_cp": -1095,
+      "best_pv": [
+        "e3g2",
+        "e2e8",
+        "g2f4",
+        "d3e4",
+        "d8e8",
+        "h3f4",
+        "e8e4",
+        "f4d5",
+        "e4e1",
+        "h1g2"
+      ],
+      "refuting_moves": [
+        "e3g2"
+      ]
+    },
+    {
+      "eval_cp": -1257,
+      "best_pv": [
+        "e2e8",
+        "g2f4",
+        "e1e4",
+        "d8e8",
+        "h3f4",
+        "d5e4",
+        "d3e4",
+        "e8e4",
+        "f4d3",
+        "e4e3"
+      ],
+      "refuting_moves": [
+        "e2e8"
+      ]
+    },
+    {
+      "eval_cp": -1662,
+      "best_pv": [
+        "g2f4",
+        "e1e4",
+        "d8e8",
+        "d3d4",
+        "e8e4",
+        "d4d5",
+        "e4e1",
+        "h3g1",
+        "f4d5",
+        "h1g2"
+      ],
+      "refuting_moves": [
+        "g2f4"
+      ]
+    },
+    {
+      "eval_cp": -2220,
+      "best_pv": [
+        "d3e4",
+        "d8e8",
+        "e4d5",
+        "e8e1",
+        "h3g1",
+        "f4d5",
+        "h1g2",
+        "d5e3",
+        "g2f2",
+        "e1g1"
+      ],
+      "refuting_moves": [
+        "d3e4"
+      ]
+    },
+    {
+      "eval_cp": -2199,
+      "best_pv": [
+        "d8e8",
+        "h3f4",
+        "d5e4",
+        "e1e4",
+        "e8e4",
+        "f4d5",
+        "d4d3",
+        "h1g2",
+        "d3d2",
+        "g2f3"
+      ],
+      "refuting_moves": [
+        "d8e8"
+      ]
+    },
+    {
+      "eval_cp": -1911,
+      "best_pv": [
+        "h3f4",
+        "d5e4"
+      ],
+      "refuting_moves": [
+        "h3f4"
+      ]
+    }
+  ]
+}
