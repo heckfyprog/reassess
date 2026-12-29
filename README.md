@@ -14,7 +14,7 @@ Instead of flagging every minor engine drop as a blunder, Reassess runs a layere
    - Implemented: **Minor Pieces** (bishop pair, good/bad/active bishops, knight classification/outposts, minor piece trades).
    - In progress: **Pawn Structure** (passed, doubled, isolated, backward pawns, and pawn islands implemented; structure-type classification pending).
 
-`pipeline.py` merges all layers into a `GameAnalysis`, and `contracts.py` serializes it into the JSON schema used by the web UI (and `evals/`).
+`pipeline.py` merges all layers into a `GameAnalysis`, and `contracts.py` serializes it into the JSON schema shared by the CLI, the web UI, and `evals/`.
 
 ## Requirements
 

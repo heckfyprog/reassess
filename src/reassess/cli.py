@@ -1,9 +1,9 @@
 import argparse
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 
+from reassess.contracts import serialize_game_analysis
 from reassess.games import import_game_from_pgn_file, to_record_game
 from reassess.pipeline import analyze_game
 
@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.format == "text":
         print(game_analysis)
     elif args.format == "json":
-        print(json.dumps(asdict(game_analysis), indent=2, ensure_ascii=False))
+        print(json.dumps(serialize_game_analysis(game_analysis), indent=2, ensure_ascii=False))
     else:
         print("Format not implemented", file=sys.stderr)
 

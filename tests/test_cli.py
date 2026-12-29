@@ -68,11 +68,12 @@ def test_json_output(
 
     assert code == 0
     payload = json.loads(captured.out)
+    assert payload["schema_version"] == "1.0"
     assert payload["white_accuracy"] == 95.0
     assert payload["black_accuracy"] == 90.0
-    assert payload["mainline"]["headers"]["white"] == "Alice"
-    assert len(payload["ply_analyses"]) == 1
-    assert payload["ply_analyses"][0]["classification"] == "great"
+    assert payload["headers"]["white"] == "Alice"
+    assert len(payload["plies"]) == 1
+    assert payload["plies"][0]["classification"] == "great"
 
 
 def test_unsupported_format_exits_nonzero(tmp_path: Path) -> None:

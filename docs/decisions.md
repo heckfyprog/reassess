@@ -7,4 +7,4 @@
 - **Tactics vs. strategy split** — concrete events (material, motifs, refutations) live in `tactics/`, long-term Silman imbalances in `strategy/`; each layer produces its own notes and the pipeline only merges them.
 - **Shared `BoardContext` & exchange windows** — `strategy/context.py` precomputes board geometry/attacks/phase once per ply, and `strategy/analyzer.py` evaluates imbalances across same-square capture sequences to avoid mid-exchange false positives.
 - **Vanilla ES modules + single-threaded Stockfish WASM** — the web UI uses zero-build ES modules (`web/static/`) and `stockfish-19-lite-single` in a Web Worker, avoiding a frontend build step and `COOP`/`COEP` header requirements, with automatic fallback to server-side Stockfish.
-- **Versioned output contract** — `contracts.py` serializes `GameAnalysis` into a versioned JSON schema for the web UI and `evals/` (`cli.py` currently dumps raw `asdict(GameAnalysis)`).
+- **Shared output contract** — `contracts.py` serializes `GameAnalysis` into a single versioned JSON schema shared by the CLI (`-f json`), web UI, and `evals/`.
