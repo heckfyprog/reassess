@@ -17,11 +17,9 @@ from reassess.games import import_game_from_pgn_file, to_record_game
 from reassess.pipeline import analyze_game
 from reassess.strategy.analyzer import detect_window_imbalances
 from reassess.strategy.context import build_context
-from reassess.strategy.imbalances.minor_pieces import (
-    _classify_bishops,
-    _classify_knights,
-    analyze_minor_pieces,
-)
+from reassess.strategy.imbalances.minor_pieces import analyze_minor_pieces
+from reassess.strategy.imbalances.minor_pieces.bishops import classify_bishops
+from reassess.strategy.imbalances.minor_pieces.knights import classify_knights
 from reassess.strategy.imbalances.pawns import analyze_pawn_structures
 
 CASES_DIR = EVALS_DIR / "cases"
@@ -94,8 +92,8 @@ def _load_game_analysis(
 def _check_bishop_types(board: chess.Board, expected: dict) -> list[str]:
     ctx = build_context(board)
     by_side = {
-        "white": _classify_bishops(ctx, chess.WHITE),
-        "black": _classify_bishops(ctx, chess.BLACK),
+        "white": classify_bishops(ctx, chess.WHITE),
+        "black": classify_bishops(ctx, chess.BLACK),
     }
     errs: list[str] = []
     for key, want in expected.items():
@@ -111,10 +109,10 @@ def _check_knight_types(board: chess.Board, expected: dict) -> list[str]:
     ctx = build_context(board)
     by_side = {
         "white": {
-            chess.square_name(sq): kt for sq, kt in _classify_knights(ctx, chess.WHITE).items()
+            chess.square_name(sq): kt for sq, kt in classify_knights(ctx, chess.WHITE).items()
         },
         "black": {
-            chess.square_name(sq): kt for sq, kt in _classify_knights(ctx, chess.BLACK).items()
+            chess.square_name(sq): kt for sq, kt in classify_knights(ctx, chess.BLACK).items()
         },
     }
     errs: list[str] = []
@@ -148,19 +146,19 @@ def _eval_case(
         if "bishop_type" in case:
             errors.extend(_check_bishop_types(board, case["bishop_type"]))
             actual["bishop_type"] = {
-                "white": _classify_bishops(ctx, chess.WHITE),
-                "black": _classify_bishops(ctx, chess.BLACK),
+                "white": classify_bishops(ctx, chess.WHITE),
+                "black": classify_bishops(ctx, chess.BLACK),
             }
         if "knight_type" in case:
             errors.extend(_check_knight_types(board, case["knight_type"]))
             actual["knight_type"] = {
                 "white": {
                     chess.square_name(sq): kt
-                    for sq, kt in _classify_knights(ctx, chess.WHITE).items()
+                    for sq, kt in classify_knights(ctx, chess.WHITE).items()
                 },
                 "black": {
                     chess.square_name(sq): kt
-                    for sq, kt in _classify_knights(ctx, chess.BLACK).items()
+                    for sq, kt in classify_knights(ctx, chess.BLACK).items()
                 },
             }
         return not errors, errors, actual

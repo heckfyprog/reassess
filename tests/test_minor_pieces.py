@@ -4,13 +4,9 @@ import pytest
 from reassess.games import parse_pgn
 from reassess.strategy.analyzer import analyze_strategy
 from reassess.strategy.context import build_context
-from reassess.strategy.imbalances.minor_pieces import (
-    _classify_bishops,
-    _classify_knights,
-    _is_active_bishop,
-    _is_knight_outpost,
-    analyze_minor_pieces,
-)
+from reassess.strategy.imbalances.minor_pieces import analyze_minor_pieces
+from reassess.strategy.imbalances.minor_pieces.bishops import _is_active_bishop, classify_bishops
+from reassess.strategy.imbalances.minor_pieces.knights import classify_knights, is_knight_outpost
 from reassess.strategy.models import ImbalanceCategory, ImbalanceImpact
 
 
@@ -72,7 +68,7 @@ class TestBishopPair:
         fen = "6k1/8/8/1B6/2P1P3/8/6P1/4K3 w - - 0 1"
         board = chess.Board(fen)
 
-        assert _classify_bishops(build_context(board), chess.WHITE) == {"light": "active"}
+        assert classify_bishops(build_context(board), chess.WHITE) == {"light": "active"}
 
     def test_bishop_pair_lost_when_opponent_keeps_both_bishops(self) -> None:
         # White has B pair (c1, e4), Black has B pair (b7, f8) and knight on c6.
@@ -106,8 +102,8 @@ class TestBishopClassificationAndTrades:
         fen = "2b1k3/8/8/8/3P1P2/8/1P6/2B1K3 w - - 0 1"
         board = chess.Board(fen)
 
-        white_b = _classify_bishops(build_context(board), chess.WHITE)
-        black_b = _classify_bishops(build_context(board), chess.BLACK)
+        white_b = classify_bishops(build_context(board), chess.WHITE)
+        black_b = classify_bishops(build_context(board), chess.BLACK)
 
         assert white_b == {"dark": "bad"}
         assert black_b == {"light": "good"}
@@ -161,27 +157,27 @@ class TestKnightClassificationAndOutposts:
         expected: str,
     ) -> None:
         board = chess.Board(fen)
-        assert _classify_knights(build_context(board), color)[square] == expected
+        assert classify_knights(build_context(board), color)[square] == expected
 
     def test_knight_outpost_requires_pawn_support_and_no_enemy_adj_pawns_ahead(self) -> None:
         # White knight on d5 supported by c4 pawn, no black pawns on c/e files ahead of rank 5
         supported_fen = "4k3/8/8/3N4/2P5/8/8/4K3 w - - 0 1"
         assert (
-            _is_knight_outpost(build_context(chess.Board(supported_fen)), chess.D5, chess.WHITE)
+            is_knight_outpost(build_context(chess.Board(supported_fen)), chess.D5, chess.WHITE)
             is True
         )
 
         # Without pawn support -> not an outpost
         unsupported_fen = "4k3/8/8/3N4/8/8/8/4K3 w - - 0 1"
         assert (
-            _is_knight_outpost(build_context(chess.Board(unsupported_fen)), chess.D5, chess.WHITE)
+            is_knight_outpost(build_context(chess.Board(unsupported_fen)), chess.D5, chess.WHITE)
             is False
         )
 
         # With enemy pawn on e6 (adjacent file ahead) -> not an outpost
         attackable_fen = "4k3/8/4p3/3N4/2P5/8/8/4K3 w - - 0 1"
         assert (
-            _is_knight_outpost(build_context(chess.Board(attackable_fen)), chess.D5, chess.WHITE)
+            is_knight_outpost(build_context(chess.Board(attackable_fen)), chess.D5, chess.WHITE)
             is False
         )
 
