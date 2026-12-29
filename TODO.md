@@ -12,12 +12,12 @@
 
 ## Phase 2: Web App Skeleton & Pawn Structure
 - [x] FastAPI backend
-- [ ] TypeScript frontend
-- [ ] Imbalance detector: **Pawn Structure**
+- [x] Browser frontend (vanilla ES modules)
+- [ ] Imbalance detector: **Pawn Structure** (basic pawn features implemented; structure classification and tests/evals pending)
 
 ## Phase 3: Client-Side Stockfish & Positional Analysis
-- [ ] Browser Stockfish
-- [ ] Evaluation graph and critical moments highlighting
+- [x] Browser Stockfish (single-threaded Stockfish 19 WASM Web Worker, with server fallback)
+- [x] Evaluation graph and critical moments highlighting
 - [ ] Imbalance detector: **Space**
 - [ ] Imbalance detector: **Key Files & Squares**
 - [ ] Human-readable commentary layer

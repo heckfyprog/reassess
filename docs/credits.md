@@ -5,6 +5,7 @@ Reassess is built with the help of the following engines, models, libraries, and
 ## Engines & Models
 
 - **Stockfish** (`GPL-3.0`) — Objective chess engine evaluation and principal variations. [stockfishchess.org](https://stockfishchess.org/)
+- **Stockfish.js 19** (`GPL-3.0`) — Single-threaded WebAssembly build (`stockfish-19-lite-single`) vendored for browser-side evaluation, by Chess.com, LLC ([nmrugg/stockfish.js](https://github.com/nmrugg/stockfish.js)), with NNUE network by Chris Bao (`sscg13`).
 - **Maia-3** (`AGPL-3.0`) — Human move prediction model (`CSSLab/maia3`, `maia3-5m`).
 
 ## Theory & References
