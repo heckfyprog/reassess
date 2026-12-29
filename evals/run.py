@@ -129,8 +129,9 @@ def _check_knight_types(board: chess.Board, expected: dict) -> list[str]:
 
 def _eval_case(
     case: dict, depth: int, mem_cache: dict, *, auto_sf: bool, no_sf: bool
-) -> tuple[bool, list[str]]:
+) -> tuple[bool, list[str], dict]:
     errors: list[str] = []
+    actual: dict = {}
 
     if "bishop_type" in case or "knight_type" in case:
         if "fen" in case:
@@ -143,11 +144,26 @@ def _eval_case(
             )
             ply_data = game_payload["plies"][case["ply"] - 1]
             board = chess.Board(ply_data["fen_after"])
+        ctx = build_context(board)
         if "bishop_type" in case:
             errors.extend(_check_bishop_types(board, case["bishop_type"]))
+            actual["bishop_type"] = {
+                "white": _classify_bishops(ctx, chess.WHITE),
+                "black": _classify_bishops(ctx, chess.BLACK),
+            }
         if "knight_type" in case:
             errors.extend(_check_knight_types(board, case["knight_type"]))
-        return not errors, errors
+            actual["knight_type"] = {
+                "white": {
+                    chess.square_name(sq): kt
+                    for sq, kt in _classify_knights(ctx, chess.WHITE).items()
+                },
+                "black": {
+                    chess.square_name(sq): kt
+                    for sq, kt in _classify_knights(ctx, chess.BLACK).items()
+                },
+            }
+        return not errors, errors, actual
 
     if "fen" in case:
         b0 = chess.Board(case["fen"])
@@ -169,6 +185,16 @@ def _eval_case(
         notes = [type("N", (), n)() for n in ply_data.get("notes", ())]
         cls = ply_data.get("classification")
 
+    actual["notes"] = [
+        {
+            "category": str(getattr(n, "category", "")),
+            "code": getattr(n, "code", None),
+            "impact": str(getattr(n, "impact", "")),
+            "details": dict(getattr(n, "details", None) or {}),
+        }
+        for n in notes
+    ]
+
     for exp in case.get("expect", ()):
         if not any(_match_note(n, exp) for n in notes):
             errors.append(f"MISSING  {exp}")
@@ -186,7 +212,7 @@ def _eval_case(
         got = [(getattr(n, "code", None), str(getattr(n, "impact", ""))) for n in notes]
         errors.append(f"ACTUAL   {got}")
 
-    return not errors, errors
+    return not errors, errors, actual
 
 
 def _resolve_move_ply(plies: list[dict], move_spec: str) -> int:
@@ -277,6 +303,62 @@ def _serve_view(depth: int, port: int) -> None:
     @app.get("/api/evals/game/{game_id:path}")
     def game(game_id: str) -> dict:
         return _load_game_analysis(game_id, depth, {}, no_sf=True)
+
+    @app.get("/api/evals/position")
+    def position(fen: str, moves: str = "", detector: str = "") -> dict:
+        b0 = chess.Board(fen)
+        b1 = b0.copy()
+        plies = []
+        for idx, san in enumerate(moves.split(), 1):
+            move = b1.parse_san(san)
+            fen_before = b1.fen()
+            is_white = b1.turn == chess.WHITE
+            piece = b1.piece_at(move.from_square)
+            b1.push(move)
+            plies.append(
+                {
+                    "ply_number": idx,
+                    "move_number": (idx + 1) // 2,
+                    "is_white": is_white,
+                    "san": san,
+                    "uci": move.uci(),
+                    "piece": piece.symbol() if piece else "P",
+                    "fen_before": fen_before,
+                    "fen_after": b1.fen(),
+                    "eval_after": 0,
+                    "eval_text": "0.0",
+                    "win_percent": 50.0,
+                    "cp_loss": 0,
+                    "win_loss": 0.0,
+                    "practical_loss": 0.0,
+                    "classification": "good",
+                    "notes": [],
+                    "refutation_notes": [],
+                }
+            )
+        notes = (
+            DETECTORS[detector](build_context(b0), build_context(b1))
+            if detector in DETECTORS
+            else detect_window_imbalances(b0, b1)
+        )
+        serialized = [
+            {
+                "category": str(n.category),
+                "code": n.code,
+                "impact": str(n.impact),
+                "details": dict(n.details) if n.details else {},
+            }
+            for n in notes
+        ]
+        if plies:
+            plies[0]["notes"] = serialized
+        return {
+            "headers": {"white": "Position", "black": "", "result": "*"},
+            "initial_fen": fen,
+            "white_accuracy": 0.0,
+            "black_accuracy": 0.0,
+            "plies": plies,
+        }
 
     url = f"http://127.0.0.1:{port}"
     print(f"[view] {url}")
@@ -415,8 +497,14 @@ def main() -> None:
             tags = set(case.get("tags", ())) | path_tags | {case.get("detector", "")}
             if (args.mode and mode != args.mode) or (args.only and args.only not in tags):
                 continue
+            if not any(
+                case.get(k) for k in ("expect", "forbid", "class", "bishop_type", "knight_type")
+            ):
+                continue
 
-            ok, errs = _eval_case(case, args.depth, mem_cache, auto_sf=args.yes, no_sf=args.no_sf)
+            ok, errs, actual = _eval_case(
+                case, args.depth, mem_cache, auto_sf=args.yes, no_sf=args.no_sf
+            )
             bucket = case.get("detector") or path.stem
             stats[bucket][1] += 1
             stats[bucket][0] += int(ok)
@@ -434,11 +522,21 @@ def main() -> None:
                 {
                     "id": case["id"],
                     "file": path.stem,
+                    "suite": path.parent.name if path.parent != CASES_DIR else "",
                     "mode": mode,
+                    "tags": sorted(tags),
                     "game": case.get("game"),
                     "ply": case.get("ply"),
+                    "fen": case.get("fen"),
+                    "moves": case.get("moves", ""),
+                    "detector": case.get("detector", ""),
                     "source": case.get("source", ""),
                     "desc": case.get("desc", ""),
+                    "expect": case.get("expect", []),
+                    "forbid": case.get("forbid", []),
+                    "bishop_type": case.get("bishop_type"),
+                    "knight_type": case.get("knight_type"),
+                    "actual": actual,
                     "ok": ok,
                     "errors": errs,
                 }

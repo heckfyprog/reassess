@@ -3,33 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Evals Viewer | Reassess</title>
+<title>Benchmark | Reassess</title>
 <link rel="stylesheet" href="/static/css/tokens.css?v=12">
 <link rel="stylesheet" href="/static/css/base.css?v=12">
 <link rel="stylesheet" href="/static/css/layout.css?v=12">
 <link rel="stylesheet" href="/static/css/board.css?v=12">
 <link rel="stylesheet" href="/static/css/panels.css?v=12">
-<link rel="stylesheet" href="/dev-assets/dev.css?v=2">
 <style>
-  .evals-sidebar { display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 90px); overflow-y: auto; }
-  .evals-list { display: flex; flex-direction: column; gap: 6px; }
-  .evals-item {
-    display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px;
-    cursor: pointer; border: 1px solid var(--border, #333); background: transparent;
-    text-align: left; font: inherit; color: inherit;
+  .panel-left { max-height: calc(100vh - 96px); display: flex; flex-direction: column; gap: 10px; }
+  .tools { max-height: calc(100vh - 96px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .bench-pill {
+    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent, #5b8def) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent, #5b8def) 45%, transparent);
   }
-  .evals-item:hover, .evals-item.active { border-color: var(--accent, #5b8def); }
-  .evals-item.active { background: rgba(91, 141, 239, 0.12); }
-  .evals-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-right: 6px; }
-  .evals-badge.pass { background: #1f6f3f; color: #d8ffea; }
-  .evals-badge.fail { background: #8f2424; color: #ffe2e2; }
-  .evals-meta { font-size: 12px; opacity: 0.78; }
-  .evals-err { font-size: 11px; color: #ff8c8c; font-family: monospace; white-space: pre-wrap; }
+  .bench-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bench-btn {
+    padding: 4px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: inherit;
+  }
+  .bench-btn.active { background: var(--accent, #5b8def); color: #fff; border-color: transparent; }
+
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .summary-card {
+    padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+    background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+  }
+  .summary-card:hover, .summary-card.active {
+    border-color: var(--accent, #5b8def);
+    background: color-mix(in srgb, var(--accent, #5b8def) 12%, transparent);
+  }
+  .summary-name { font-size: 10px; text-transform: uppercase; opacity: 0.72; }
+  .summary-val { font-size: 12px; font-weight: 700; margin-top: 1px; }
+
+  .case-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+  .case-card {
+    display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: transparent; color: inherit;
+    text-align: left; cursor: pointer; font: inherit; width: 100%;
+  }
+  .case-card:hover, .case-card.active { border-color: var(--accent, #5b8def); }
+  .case-card.active { background: color-mix(in srgb, var(--accent, #5b8def) 12%, transparent); }
+  .case-head { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; }
+  .case-title { font-weight: 600; line-height: 1.3; word-break: break-word; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; margin-top: 1px;
+  }
+  .badge.pass { background: #1f6f3f; color: #d8ffea; }
+  .badge.fail { background: #8f2424; color: #ffe2e2; }
+  .case-meta { font-size: 11px; opacity: 0.72; word-break: break-word; }
+
+  .insp-box {
+    border-top: 1px solid var(--line); padding-top: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .insp-label { font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.68; letter-spacing: 0.04em; }
+  .rows-col { display: flex; flex-direction: column; gap: 5px; }
+  .note-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 8px; border-radius: 6px; font-size: 12px;
+    border: 1px solid var(--line);
+  }
+  .note-row.match { border-color: rgba(31, 111, 63, 0.7); background: rgba(31, 111, 63, 0.14); }
+  .note-row.miss { border-color: rgba(143, 36, 36, 0.7); background: rgba(143, 36, 36, 0.16); }
+  .note-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .note-cat { font-size: 10px; opacity: 0.75; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); }
+  .note-code { font-weight: 600; font-family: ui-monospace, monospace; word-break: break-word; }
+  .note-det { font-size: 11px; opacity: 0.8; }
+  .imp { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
+  .imp.positive { background: rgba(31, 111, 63, 0.35); color: #8ff0b3; }
+  .imp.negative { background: rgba(143, 36, 36, 0.35); color: #ff9c9c; }
+  .imp.neutral { background: rgba(128, 128, 128, 0.25); color: #ccc; }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="/">♞ reassess · evals</a>
+  <a class="brand" href="/">♞ reassess</a>
+  <nav>
+    <span id="evals-summary" class="bench-pill">Loading...</span>
+  </nav>
   <div class="header-right">
     <div class="theme-seg" id="theme-seg" role="group" aria-label="Theme">
       <button type="button" data-theme-val="system">Auto</button>
@@ -38,13 +90,20 @@
     </div>
   </div>
 </header>
+
 <main>
-  <aside class="box panel-left evals-sidebar">
-    <h2>Benchmark Cases</h2>
-    <div id="evals-summary" class="evals-meta">Loading...</div>
-    <div id="cases-list" class="evals-list"></div>
-    <h2>Games</h2>
-    <div id="games-list" class="evals-list"></div>
+  <aside class="box panel-left">
+    <div id="suite-summary" class="summary-grid"></div>
+    <div class="bench-row">
+      <button type="button" id="flt-all" class="bench-btn active">All</button>
+      <button type="button" id="flt-fail" class="bench-btn">Fail</button>
+      <button type="button" id="flt-pass" class="bench-btn">Pass</button>
+      <span style="flex:1"></span>
+      <button type="button" id="tab-cases" class="bench-btn active">Cases</button>
+      <button type="button" id="tab-games" class="bench-btn">Games</button>
+    </div>
+    <div id="cases-list" class="case-scroll"></div>
+    <div id="games-list" class="case-scroll" hidden></div>
     <div id="status" class="status" hidden></div>
     <div id="players" class="players" hidden></div>
   </aside>
@@ -78,18 +137,31 @@
       <button id="next-bad" title="Next bad move">⏭</button>
       <button id="flip" title="Flip board (F)">⇅</button>
     </div>
+    <div id="case-inspector" class="insp-box" hidden></div>
   </aside>
-
-  <section class="box dev-panel" id="dev-panel" aria-label="Developer Inspector"></section>
 </main>
+
 <script type="module">
 import { BAD_CLASSES } from "/static/js/config.js";
 import { state, el } from "/static/js/state.js";
 import { initChart, setAnalysisData, setCurrentPly } from "/static/js/eval-chart.js";
 import { setStatus, renderPlayers, renderMoves, renderCurrentPly, renderGameSummary } from "/static/js/panels.js";
-import { initDevPanel, renderDevPanel } from "/dev-assets/dev-panel.js";
 
 let evalState = { items: [], games: {}, available_games: [] };
+let activeFilter = "all";
+let selectedItem = null;
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function applyTheme(theme) {
+  state.theme = ["system", "dark", "light"].includes(theme) ? theme : "system";
+  document.documentElement.dataset.theme = state.theme;
+  for (const btn of el.themeSeg?.querySelectorAll("button") || []) {
+    btn.classList.toggle("active", btn.dataset.themeVal === state.theme);
+  }
+}
 
 function goToPly(index) {
   if (!state.analysis) return;
@@ -97,7 +169,6 @@ function goToPly(index) {
   state.plyIndex = Math.max(-1, Math.min(maxIndex, index));
   renderCurrentPly(null);
   setCurrentPly(state.plyIndex);
-  renderDevPanel(state.analysis, state.plyIndex);
 }
 
 function goToBadPly(dir) {
@@ -121,33 +192,192 @@ async function openGame(gameId, targetPlyIndex = -1) {
   state.analysis = analysis;
   state.plyIndex = -1;
   renderPlayers(analysis);
+  renderMoves(analysis, (idx) => { selectedItem = null; goToPly(idx); });
+  setAnalysisData(analysis, (idx) => { selectedItem = null; goToPly(idx); });
+  renderGameSummary(analysis);
+  goToPly(targetPlyIndex);
+}
+
+async function openPosition(item) {
+  setStatus(`Loading ${item.id}...`);
+  const qs = new URLSearchParams({
+    fen: item.fen,
+    moves: item.moves || "",
+    detector: item.detector || "",
+  });
+  const resp = await fetch(`/api/evals/position?${qs.toString()}`);
+  if (!resp.ok) return setStatus(`Failed to load ${item.id}`, true);
+  const analysis = await resp.json();
+  setStatus("");
+  state.analysis = analysis;
+  state.plyIndex = -1;
+  renderPlayers(analysis);
   renderMoves(analysis, (idx) => goToPly(idx));
   setAnalysisData(analysis, (idx) => goToPly(idx));
   renderGameSummary(analysis);
-  goToPly(targetPlyIndex);
+  goToPly(analysis.plies.length ? analysis.plies.length - 1 : -1);
+}
+
+function fmtDetails(det) {
+  const entries = Object.entries(det || {});
+  return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join(", ") : "";
+}
+
+function renderNoteRow(n, cls = "") {
+  const det = fmtDetails(n.details);
+  const imp = n.impact ? `<span class="imp ${esc(n.impact)}">${esc(n.impact)}</span>` : "";
+  return `
+    <div class="note-row ${cls}">
+      <div class="note-main">
+        ${n.category ? `<span class="note-cat">${esc(n.category)}</span>` : ""}
+        <span class="note-code">${esc(n.code)}</span>
+        ${det ? `<span class="note-det">${esc(det)}</span>` : ""}
+      </div>
+      ${imp}
+    </div>
+  `;
+}
+
+function renderCaseInspector(item) {
+  const root = document.getElementById("case-inspector");
+  if (!item) {
+    root.hidden = true;
+    return;
+  }
+  root.hidden = false;
+  const actual = item.actual || {};
+  const actualNotes = actual.notes || [];
+
+  const expRows = [];
+  for (const exp of item.expect || []) {
+    const isStr = typeof exp === "string";
+    const code = isStr ? exp : exp.code;
+    const impact = isStr ? "" : (exp.impact || "");
+    const details = isStr ? {} : Object.fromEntries(Object.entries(exp).filter(([k]) => k !== "code" && k !== "impact"));
+    const matched = actualNotes.some((n) =>
+      n.code === code &&
+      (!impact || n.impact === impact) &&
+      Object.entries(details).every(([k, v]) => n.details?.[k] === v)
+    );
+    expRows.push(renderNoteRow({ category: matched ? "OK" : "MISSING", code, impact, details }, matched ? "match" : "miss"));
+  }
+  for (const bad of item.forbid || []) {
+    const hit = actualNotes.some((n) => n.code === bad);
+    expRows.push(renderNoteRow({ category: hit ? "FORBIDDEN HIT" : "FORBID OK", code: bad }, hit ? "miss" : "match"));
+  }
+  for (const [k, v] of Object.entries(item.bishop_type || {})) {
+    const [side, col] = k.split("_");
+    const got = actual.bishop_type?.[side]?.[col];
+    const ok = got === v;
+    expRows.push(renderNoteRow({
+      category: ok ? "OK" : "MISMATCH",
+      code: `${side} ${col} bishop = ${v}`,
+      details: ok ? {} : { got: got ?? "none" },
+    }, ok ? "match" : "miss"));
+  }
+  for (const [k, v] of Object.entries(item.knight_type || {})) {
+    const [side, sq] = k.split("_");
+    const got = actual.knight_type?.[side]?.[sq];
+    const ok = got === v;
+    expRows.push(renderNoteRow({
+      category: ok ? "OK" : "MISMATCH",
+      code: `${side} knight ${sq} = ${v}`,
+      details: ok ? {} : { got: got ?? "none" },
+    }, ok ? "match" : "miss"));
+  }
+
+  const actRows = [];
+  if (actual.bishop_type) {
+    for (const side of ["white", "black"]) {
+      actRows.push(renderNoteRow({ category: side, code: "bishops", details: actual.bishop_type[side] || {} }));
+    }
+  }
+  if (actual.knight_type) {
+    for (const side of ["white", "black"]) {
+      actRows.push(renderNoteRow({ category: side, code: "knights", details: actual.knight_type[side] || {} }));
+    }
+  }
+  for (const n of actualNotes) actRows.push(renderNoteRow(n));
+
+  root.innerHTML = `
+    <div class="insp-label">Expected</div>
+    <div class="rows-col">${expRows.join("") || "<span class='case-meta'>—</span>"}</div>
+    <div class="insp-label">Actual</div>
+    <div class="rows-col">${actRows.join("") || "<span class='case-meta'>Analyzer returned nothing.</span>"}</div>
+  `;
+}
+
+function renderSuiteSummary(items) {
+  const root = document.getElementById("suite-summary");
+  const groups = new Map();
+  for (const it of items) {
+    const key = it.suite ? `${it.suite}/${it.file}` : it.file;
+    if (!groups.has(key)) groups.set(key, { key, ok: 0, tot: 0 });
+    const g = groups.get(key);
+    g.tot += 1;
+    if (it.ok) g.ok += 1;
+  }
+  root.innerHTML = "";
+  for (const g of groups.values()) {
+    const pct = g.tot ? Math.round((g.ok / g.tot) * 100) : 0;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `summary-card ${activeFilter === g.key ? "active" : ""}`;
+    btn.innerHTML = `<div class="summary-name">${esc(g.key)}</div><div class="summary-val">${g.ok}/${g.tot} (${pct}%)</div>`;
+    btn.onclick = () => {
+      activeFilter = activeFilter === g.key ? "all" : g.key;
+      syncFilterButtons();
+      renderLists();
+    };
+    root.appendChild(btn);
+  }
+}
+
+function syncFilterButtons() {
+  document.getElementById("flt-all").classList.toggle("active", activeFilter === "all");
+  document.getElementById("flt-fail").classList.toggle("active", activeFilter === "fail");
+  document.getElementById("flt-pass").classList.toggle("active", activeFilter === "pass");
+}
+
+function matchesFilter(item) {
+  if (activeFilter === "all") return true;
+  if (activeFilter === "fail") return !item.ok;
+  if (activeFilter === "pass") return item.ok;
+  const key = item.suite ? `${item.suite}/${item.file}` : item.file;
+  return key === activeFilter;
 }
 
 function renderLists() {
   const casesEl = document.getElementById("cases-list");
   const gamesEl = document.getElementById("games-list");
   const items = evalState.items || [];
-  const passed = items.filter((i) => i.ok).length;
-  document.getElementById("evals-summary").textContent = items.length ? `${passed}/${items.length} passed` : "No report yet.";
+  renderSuiteSummary(items);
+  const filtered = items.filter(matchesFilter);
+  const passed = filtered.filter((i) => i.ok).length;
+  const pct = filtered.length ? Math.round((passed / filtered.length) * 100) : 0;
+  document.getElementById("evals-summary").textContent = filtered.length
+    ? `${passed}/${filtered.length} passed (${pct}%)`
+    : "No cases";
 
   casesEl.innerHTML = "";
-  for (const item of items) {
+  for (const item of filtered) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "evals-item";
-    const badge = `<span class="evals-badge ${item.ok ? "pass" : "fail"}">${item.ok ? "PASS" : "FAIL"}</span>`;
-    const loc = item.mode === "game" ? `${item.game} #${item.ply}` : "position";
-    const errs = !item.ok && item.errors?.length ? `<div class="evals-err">${item.errors.join("\n")}</div>` : "";
-    btn.innerHTML = `<div>${badge}<strong>${item.id}</strong></div><div class="evals-meta">${loc} · ${item.source || ""}</div>${errs}`;
+    btn.className = `case-card ${selectedItem?.id === item.id ? "active" : ""}`;
+    const badge = `<span class="badge ${item.ok ? "pass" : "fail"}">${item.ok ? "PASS" : "FAIL"}</span>`;
+    const title = item.desc || item.id;
+    const loc = item.mode === "game" ? `${item.game} #${item.ply}` : `position${item.moves ? ` (${item.moves})` : ""}`;
+    btn.innerHTML = `
+      <div class="case-head">${badge}<span class="case-title">${esc(title)}</span></div>
+      <div class="case-meta">${esc(item.source || "")} · ${esc(loc)}</div>
+    `;
     btn.onclick = () => {
-      casesEl.querySelectorAll(".evals-item").forEach((n) => n.classList.remove("active"));
+      selectedItem = item;
+      casesEl.querySelectorAll(".case-card").forEach((n) => n.classList.remove("active"));
       btn.classList.add("active");
+      renderCaseInspector(item);
       if (item.mode === "game" && item.game) openGame(item.game, (item.ply || 1) - 1);
-      else setStatus("Position-only case.");
+      else if (item.fen) openPosition(item);
     };
     casesEl.appendChild(btn);
   }
@@ -156,10 +386,12 @@ function renderLists() {
   for (const g of evalState.available_games || []) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "evals-item";
-    btn.innerHTML = `<div><strong>${g.id}</strong></div><div class="evals-meta">${g.has_cache ? "SF cached" : "no SF cache"}</div>`;
+    btn.className = "case-card";
+    btn.innerHTML = `<div class="case-title">${esc(g.id)}</div><div class="case-meta">${g.has_cache ? "SF cached" : "no SF cache"}</div>`;
     btn.onclick = () => {
-      gamesEl.querySelectorAll(".evals-item").forEach((n) => n.classList.remove("active"));
+      selectedItem = null;
+      renderCaseInspector(null);
+      gamesEl.querySelectorAll(".case-card").forEach((n) => n.classList.remove("active"));
       btn.classList.add("active");
       openGame(g.id, -1);
     };
@@ -168,21 +400,31 @@ function renderLists() {
 }
 
 initChart();
-initDevPanel({
-  onJumpNextNote() {
-    const plies = state.analysis?.plies || [];
-    for (let i = state.plyIndex + 1; i < plies.length; i++) {
-      if (plies[i].notes?.length) return goToPly(i);
-    }
-  },
-});
-
+applyTheme(localStorage.getItem("reassess-theme") || "system");
 for (const btn of el.themeSeg?.querySelectorAll("button") || []) {
   btn.onclick = () => {
-    state.theme = btn.dataset.themeVal || "system";
-    document.documentElement.dataset.theme = state.theme;
+    const val = btn.dataset.themeVal || "system";
+    localStorage.setItem("reassess-theme", val);
+    applyTheme(val);
   };
 }
+
+document.getElementById("flt-all").onclick = () => { activeFilter = "all"; syncFilterButtons(); renderLists(); };
+document.getElementById("flt-fail").onclick = () => { activeFilter = "fail"; syncFilterButtons(); renderLists(); };
+document.getElementById("flt-pass").onclick = () => { activeFilter = "pass"; syncFilterButtons(); renderLists(); };
+document.getElementById("tab-cases").onclick = () => {
+  document.getElementById("tab-cases").classList.add("active");
+  document.getElementById("tab-games").classList.remove("active");
+  document.getElementById("cases-list").hidden = false;
+  document.getElementById("games-list").hidden = true;
+};
+document.getElementById("tab-games").onclick = () => {
+  document.getElementById("tab-games").classList.add("active");
+  document.getElementById("tab-cases").classList.remove("active");
+  document.getElementById("games-list").hidden = false;
+  document.getElementById("cases-list").hidden = true;
+};
+
 document.getElementById("prev").onclick = () => goToPly(state.plyIndex - 1);
 document.getElementById("next").onclick = () => goToPly(state.plyIndex + 1);
 document.getElementById("prev-bad").onclick = () => goToBadPly(-1);
