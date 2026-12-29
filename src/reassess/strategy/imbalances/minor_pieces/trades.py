@@ -10,7 +10,6 @@ from reassess.strategy.imbalances.minor_pieces.bishops import (
 from reassess.strategy.imbalances.minor_pieces.knights import (
     STRONG_KNIGHTS,
     classify_knights,
-    is_knight_outpost,
 )
 from reassess.strategy.models import ImbalanceDetailValue, ImbalanceImpact, ImbalanceNote
 
@@ -46,25 +45,6 @@ def analyze_minor_trades(ctx_before: BoardContext, ctx_after: BoardContext) -> l
     my_b_after = classify_bishops(ctx_after, mover)
     opp_b_before = classify_bishops(ctx_before, opponent)
     opp_b_after = classify_bishops(ctx_after, opponent)
-
-    if len(my_b_before) < 2 and len(my_b_after) == 2:
-        notes.append(note("bishop_pair_gained", ImbalanceImpact.POSITIVE))
-    elif len(my_b_before) == 2 and len(my_b_after) < 2 and len(opp_b_after) == 2:
-        notes.append(note("bishop_pair_lost", ImbalanceImpact.NEGATIVE))
-    elif len(opp_b_before) == 2 and len(opp_b_after) < 2 and len(my_b_after) == 2:
-        notes.append(note("won_bishop_pair", ImbalanceImpact.POSITIVE))
-
-    my_k_before = classify_knights(ctx_before, mover)
-    my_k_after = classify_knights(ctx_after, mover)
-    for sq, k_type in sorted(my_k_after.items()):
-        if sq not in my_k_before and is_knight_outpost(ctx_after, sq, mover):
-            notes.append(
-                note(
-                    "knight_outpost",
-                    ImbalanceImpact.POSITIVE,
-                    {"square": chess.square_name(sq), "knight_type": k_type},
-                )
-            )
 
     my_lost_b: list[BishopColor] = [c for c in my_b_before if c not in my_b_after]
     opp_lost_b: list[BishopColor] = [c for c in opp_b_before if c not in opp_b_after]

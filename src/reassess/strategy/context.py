@@ -101,9 +101,16 @@ class BoardContext:
     def is_outpost_square(self, square: chess.Square, color: chess.Color) -> bool:
         if relative_rank(square, color) not in (3, 4, 5, 6):
             return False
-        return square in self.side(color).pawn_attacks and not self.opponent(
-            color
-        ).can_pawn_control(square)
+        if self.opponent(color).can_pawn_control(square):
+            return False
+        if square in self.side(color).pawn_attacks:
+            return True
+        file_idx = chess.square_file(square)
+        return (
+            file_idx not in (0, 7)
+            and self.side(color).attack_counts[square] > 0
+            and self.is_safe_for_piece(square, color)
+        )
 
 
 def _center_openness(board: chess.Board) -> CenterType:

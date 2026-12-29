@@ -98,6 +98,16 @@
           },
           {
             "category": "minor_pieces",
+            "code": "worsened_opp_bishop",
+            "impact": "positive",
+            "details": {
+              "bishop": "light_bishop",
+              "before": "bad",
+              "after": "bad"
+            }
+          },
+          {
+            "category": "minor_pieces",
             "code": "unfavorable_minor_trade",
             "impact": "negative",
             "details": {
@@ -185,13 +195,29 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "bishop_activated",
+            "impact": "positive",
+            "details": {
+              "bishop": "light_bishop",
+              "before": "bad",
+              "after": "bad"
+            }
+          },
+          {
+            "category": "minor_pieces",
+            "code": "opp_knight_chased",
+            "impact": "positive",
+            "details": {
+              "square": "f6"
+            }
+          }
+        ]
       },
-      "ok": false,
-      "errors": [
-        "MISSING  bishop_activated",
-        "ACTUAL   []"
-      ]
+      "ok": true,
+      "errors": []
     },
     {
       "id": "bad_bishop_entombed_by_f5",
@@ -218,13 +244,21 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "worsened_own_bishop",
+            "impact": "negative",
+            "details": {
+              "bishop": "light_bishop",
+              "before": "bad",
+              "after": "bad"
+            }
+          }
+        ]
       },
-      "ok": false,
-      "errors": [
-        "MISSING  worsened_own_bishop",
-        "ACTUAL   []"
-      ]
+      "ok": true,
+      "errors": []
     },
     {
       "id": "bishop_outside_pawn_chain_bf1",
@@ -350,13 +384,21 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "bishop_activated",
+            "impact": "positive",
+            "details": {
+              "bishop": "light_bishop",
+              "before": "bad",
+              "after": "active"
+            }
+          }
+        ]
       },
-      "ok": false,
-      "errors": [
-        "MISSING  bishop_activated",
-        "ACTUAL   []"
-      ]
+      "ok": true,
+      "errors": []
     },
     {
       "id": "keres_konstantinopolsky_1948_be4",
@@ -418,6 +460,26 @@
       "actual": {
         "notes": [
           {
+            "category": "minor_pieces",
+            "code": "worsened_own_bishop",
+            "impact": "negative",
+            "details": {
+              "bishop": "dark_bishop",
+              "before": "bad",
+              "after": "bad"
+            }
+          },
+          {
+            "category": "minor_pieces",
+            "code": "bishop_activated",
+            "impact": "positive",
+            "details": {
+              "bishop": "light_bishop",
+              "before": "bad",
+              "after": "good"
+            }
+          },
+          {
             "category": "pawn_structure",
             "code": "created_backward_pawn",
             "impact": "negative",
@@ -427,11 +489,8 @@
           }
         ]
       },
-      "ok": false,
-      "errors": [
-        "MISSING  bishop_activated",
-        "ACTUAL   [('created_backward_pawn', 'negative')]"
-      ]
+      "ok": true,
+      "errors": []
     },
     {
       "id": "tsvetkov_smyslov_1947_worsen_c4",
@@ -561,12 +620,25 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "knight_improved",
+            "impact": "positive",
+            "details": {
+              "from": "e3",
+              "square": "f5",
+              "before": "passive",
+              "after": "active",
+              "reason": "centralized"
+            }
+          }
+        ]
       },
       "ok": false,
       "errors": [
         "MISSING  {'code': 'knight_outpost', 'square': 'f5', 'knight_type': 'superior'}",
-        "ACTUAL   []"
+        "ACTUAL   [('knight_improved', 'positive')]"
       ]
     },
     {
@@ -598,12 +670,25 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "knight_improved",
+            "impact": "positive",
+            "details": {
+              "from": "h4",
+              "square": "f5",
+              "before": "passive",
+              "after": "active",
+              "reason": "centralized"
+            }
+          }
+        ]
       },
       "ok": false,
       "errors": [
         "MISSING  {'code': 'knight_outpost', 'square': 'f5', 'knight_type': 'superior'}",
-        "ACTUAL   []"
+        "ACTUAL   [('knight_improved', 'positive')]"
       ]
     },
     {
@@ -666,18 +751,6 @@
       "actual": {
         "notes": [
           {
-            "category": "minor_pieces",
-            "code": "unfavorable_minor_trade",
-            "impact": "negative",
-            "details": {
-              "my_piece": "dark_bishop",
-              "my_type": "good",
-              "opp_piece": "knight",
-              "opp_type": "passive",
-              "center": "closed"
-            }
-          },
-          {
             "category": "pawn_structure",
             "code": "isolated_opp_pawn",
             "impact": "positive",
@@ -690,7 +763,7 @@
       "ok": false,
       "errors": [
         "MISSING  favorable_minor_trade",
-        "ACTUAL   [('unfavorable_minor_trade', 'negative'), ('isolated_opp_pawn', 'positive')]"
+        "ACTUAL   [('isolated_opp_pawn', 'positive')]"
       ]
     },
     {
@@ -721,12 +794,25 @@
       "bishop_type": null,
       "knight_type": null,
       "actual": {
-        "notes": []
+        "notes": [
+          {
+            "category": "minor_pieces",
+            "code": "knight_improved",
+            "impact": "positive",
+            "details": {
+              "from": "e7",
+              "square": "f5",
+              "before": "passive",
+              "after": "passive",
+              "reason": "centralized"
+            }
+          }
+        ]
       },
       "ok": false,
       "errors": [
         "MISSING  {'code': 'knight_outpost', 'square': 'f5'}",
-        "ACTUAL   []"
+        "ACTUAL   [('knight_improved', 'positive')]"
       ]
     },
     {
@@ -808,13 +894,23 @@
             "code": "checkmate",
             "impact": "positive",
             "details": {}
+          },
+          {
+            "category": "minor_pieces",
+            "code": "lost_knight_outpost",
+            "impact": "negative",
+            "details": {
+              "from": "b3",
+              "square": "d2",
+              "knight_type": "winning"
+            }
           }
         ]
       },
       "ok": false,
       "errors": [
         "MISSING  {'code': 'knight_outpost', 'square': 'd2', 'knight_type': 'winning'}",
-        "ACTUAL   [('checkmate', 'positive')]"
+        "ACTUAL   [('checkmate', 'positive'), ('lost_knight_outpost', 'negative')]"
       ]
     },
     {
@@ -1145,7 +1241,7 @@
             "b5": "active"
           },
           "black": {
-            "c5": "passive"
+            "c5": "active"
           }
         }
       },
@@ -1309,7 +1405,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1334,7 +1441,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1409,7 +1527,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1434,7 +1563,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1459,7 +1599,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1548,7 +1699,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1573,7 +1735,28 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1648,7 +1831,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "good",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -1981,6 +2175,16 @@
                 "piece": "pawn",
                 "delta": -1
               }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
             }
           ],
           "refutation_notes": [
@@ -2138,7 +2342,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2263,7 +2478,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2313,7 +2539,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2353,6 +2590,25 @@
           ],
           "refutation_prob": 0.2458,
           "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "knight_outpost_secured",
+              "impact": "positive",
+              "details": {
+                "square": "g4",
+                "knight_type": "superior"
+              }
+            },
             {
               "category": "pawn_structure",
               "code": "created_passed_pawn",
@@ -2422,7 +2678,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2461,7 +2728,18 @@
             "b8d7"
           ],
           "refutation_prob": 0.4048,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2486,7 +2764,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2575,7 +2864,18 @@
             "e8g8"
           ],
           "refutation_prob": 0.0668,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "good",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2767,7 +3067,18 @@
             "a7a5"
           ],
           "refutation_prob": 0.6156,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -2921,6 +3232,16 @@
           ],
           "refutation_prob": 0.5452,
           "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            },
             {
               "category": "pawn_structure",
               "code": "damaged_own_structure",
@@ -3212,7 +3533,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -3243,6 +3575,16 @@
               "code": "bishop_pair_lost",
               "impact": "negative",
               "details": {}
+            },
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
             },
             {
               "category": "minor_pieces",
@@ -3431,7 +3773,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_sidelined",
+              "impact": "negative",
+              "details": {
+                "from": "b5",
+                "square": "a3",
+                "safe_moves": 4
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -4026,7 +4379,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -4090,7 +4454,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -4193,7 +4568,18 @@
             "g1h2"
           ],
           "refutation_prob": 0.3033,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -4555,7 +4941,18 @@
             "h2h4"
           ],
           "refutation_prob": 0.4965,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -4878,7 +5275,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -5077,7 +5485,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -5103,6 +5522,16 @@
           "best_pv_uci": [],
           "refutation_prob": 0.0,
           "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            },
             {
               "category": "pawn_structure",
               "code": "created_opp_backward_pawn",
@@ -5592,7 +6021,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -6398,6 +6838,26 @@
           "refutation_prob": 0.1044,
           "notes": [
             {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "created_backward_pawn",
               "impact": "negative",
@@ -6548,7 +7008,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         }
@@ -6666,7 +7137,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -6780,7 +7262,18 @@
             "g1f2"
           ],
           "refutation_prob": 0.2671,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -8107,7 +8600,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "good",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -8835,7 +9339,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -8860,7 +9375,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -8935,7 +9461,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -8985,7 +9522,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9174,7 +9722,28 @@
             "f7e6"
           ],
           "refutation_prob": 0.6573,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9313,7 +9882,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9372,7 +9952,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9436,7 +10027,18 @@
             "c1e3"
           ],
           "refutation_prob": 0.257,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9516,6 +10118,16 @@
           "refutation_prob": 0.9901,
           "notes": [
             {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "damaged_own_structure",
               "impact": "negative",
@@ -9583,7 +10195,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "good",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9708,7 +10331,38 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "worsened_opp_bishop",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9733,7 +10387,20 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "e3",
+                "square": "f5",
+                "before": "passive",
+                "after": "active",
+                "reason": "centralized"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9783,7 +10450,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_sidelined",
+              "impact": "negative",
+              "details": {
+                "from": "f3",
+                "square": "h4",
+                "safe_moves": 1
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -9996,7 +10674,20 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "h4",
+                "square": "f5",
+                "before": "passive",
+                "after": "active",
+                "reason": "centralized"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10046,7 +10737,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "good",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10093,6 +10795,18 @@
               "details": {
                 "piece": "pawn",
                 "delta": -1
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "d7",
+                "square": "c5",
+                "before": "passive",
+                "after": "passive",
+                "reason": "centralized"
               }
             }
           ],
@@ -10351,7 +11065,18 @@
             "e1f1"
           ],
           "refutation_prob": 0.0465,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10401,7 +11126,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10426,7 +11162,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_sidelined",
+              "impact": "negative",
+              "details": {
+                "from": "c8",
+                "square": "a7",
+                "safe_moves": 2
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10551,7 +11298,17 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_outpost_secured",
+              "impact": "positive",
+              "details": {
+                "square": "b5",
+                "knight_type": "superior"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -10743,7 +11500,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "good",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -11046,7 +11814,20 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "b7",
+                "square": "c5",
+                "before": "passive",
+                "after": "active",
+                "reason": "centralized"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -11122,18 +11903,6 @@
           "best_pv_uci": [],
           "refutation_prob": 0.0,
           "notes": [
-            {
-              "category": "minor_pieces",
-              "code": "unfavorable_minor_trade",
-              "impact": "negative",
-              "details": {
-                "my_piece": "dark_bishop",
-                "my_type": "good",
-                "opp_piece": "knight",
-                "opp_type": "passive",
-                "center": "closed"
-              }
-            },
             {
               "category": "pawn_structure",
               "code": "isolated_opp_pawn",
@@ -11535,7 +12304,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -11560,7 +12340,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "lost_knight_outpost",
+              "impact": "negative",
+              "details": {
+                "from": "b5",
+                "square": "c3",
+                "knight_type": "superior"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12131,6 +12922,16 @@
               }
             },
             {
+              "category": "minor_pieces",
+              "code": "lost_knight_outpost",
+              "impact": "negative",
+              "details": {
+                "from": "f5",
+                "square": "h6",
+                "knight_type": "superior"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "created_passed_pawn",
               "impact": "positive",
@@ -12181,7 +12982,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12220,7 +13032,18 @@
             "f6d7"
           ],
           "refutation_prob": 0.4308,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12245,7 +13068,18 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "bad"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12382,6 +13216,16 @@
           "refutation_prob": 0.5069,
           "notes": [
             {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "good"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "damaged_own_structure",
               "impact": "negative",
@@ -12488,7 +13332,18 @@
             "b4c3"
           ],
           "refutation_prob": 0.1281,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "light_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12641,7 +13496,18 @@
             "e2f3"
           ],
           "refutation_prob": 0.5168,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "bishop_activated",
+              "impact": "positive",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "bad",
+                "after": "active"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -12719,7 +13585,30 @@
             "d3f4"
           ],
           "refutation_prob": 0.6745,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "worsened_own_bishop",
+              "impact": "negative",
+              "details": {
+                "bishop": "dark_bishop",
+                "before": "active",
+                "after": "bad"
+              }
+            },
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "f3",
+                "square": "e5",
+                "before": "passive",
+                "after": "active",
+                "reason": "centralized"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -13237,7 +14126,20 @@
           "best_pv": [],
           "best_pv_uci": [],
           "refutation_prob": 0.0,
-          "notes": [],
+          "notes": [
+            {
+              "category": "minor_pieces",
+              "code": "knight_improved",
+              "impact": "positive",
+              "details": {
+                "from": "e7",
+                "square": "f5",
+                "before": "passive",
+                "after": "passive",
+                "reason": "centralized"
+              }
+            }
+          ],
           "refutation_notes": [],
           "comment": null
         },
@@ -13642,6 +14544,15 @@
           "refutation_prob": 0.0,
           "notes": [
             {
+              "category": "minor_pieces",
+              "code": "knight_blockade",
+              "impact": "positive",
+              "details": {
+                "square": "h3",
+                "pawn": "h4"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "isolated_opp_pawn",
               "impact": "positive",
@@ -13831,6 +14742,16 @@
               }
             },
             {
+              "category": "minor_pieces",
+              "code": "lost_knight_outpost",
+              "impact": "negative",
+              "details": {
+                "from": "e3",
+                "square": "g2",
+                "knight_type": "winning"
+              }
+            },
+            {
               "category": "pawn_structure",
               "code": "isolated_opp_pawn",
               "impact": "positive",
@@ -13919,6 +14840,16 @@
               "code": "discovered_check",
               "impact": "positive",
               "details": {}
+            },
+            {
+              "category": "minor_pieces",
+              "code": "lost_knight_outpost",
+              "impact": "negative",
+              "details": {
+                "from": "g2",
+                "square": "f4",
+                "knight_type": "winning"
+              }
             }
           ],
           "refutation_notes": [],
@@ -14796,6 +15727,16 @@
               "code": "checkmate",
               "impact": "positive",
               "details": {}
+            },
+            {
+              "category": "minor_pieces",
+              "code": "lost_knight_outpost",
+              "impact": "negative",
+              "details": {
+                "from": "b3",
+                "square": "d2",
+                "knight_type": "winning"
+              }
             }
           ],
           "refutation_notes": [],

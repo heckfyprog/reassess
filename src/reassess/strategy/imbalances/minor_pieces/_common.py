@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from reassess.strategy.models import (
     ImbalanceCategory,
     ImbalanceDetailValue,
@@ -9,11 +11,11 @@ from reassess.strategy.models import (
 def note(
     code: str,
     impact: ImbalanceImpact,
-    details: dict[str, ImbalanceDetailValue] | None = None,
+    details: Mapping[str, ImbalanceDetailValue] | None = None,
 ) -> ImbalanceNote:
     return ImbalanceNote(
         category=ImbalanceCategory.MINOR_PIECES,
         code=code,
         impact=impact,
-        details=details,
+        details=dict(details) if details is not None else None,
     )
