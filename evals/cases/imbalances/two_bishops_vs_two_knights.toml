@@ -1,0 +1,206 @@
+[[case]]
+id = "glicksman_silman_1988_bxc3_bishop_pair_trade"
+game = "imbalances/glicksman_silman_1988"
+ply = 12
+source = "Glicksman-Silman, Software Toolworks 1988"
+desc = "6...Bxc3+ 7.bxc3: Black gives up the bishop pair to double White's c-pawns"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "pawns"]
+expect = ["bishop_pair_lost", "doubled_opp_pawns"]
+
+[[case]]
+id = "glicksman_silman_1988_bxe4_neutralizes_bishop_pair"
+game = "imbalances/glicksman_silman_1988"
+ply = 32
+source = "Glicksman-Silman, Software Toolworks 1988"
+desc = "16...Bxe4 17.Qxe4: Black trades off White's active light-squared bishop, leaving White with a bad dark-squared bishop"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "minor_trade"]
+expect = ["favorable_minor_trade"]
+
+[[case]]
+id = "glicksman_silman_1988_axb6_allows_passed_pawn"
+game = "imbalances/glicksman_silman_1988"
+ply = 75
+source = "Glicksman-Silman, Software Toolworks 1988"
+desc = "38.axb6 Nxb6 gives Black an outside passed a-pawn"
+tags = ["two_bishops_vs_two_knights", "pawns"]
+expect = [{ code = "allowed_passed_pawn", squares = "a6" }]
+
+[[case]]
+id = "smyslov_botvinnik_1948_bxf6_concedes_bishop_pair"
+game = "imbalances/smyslov_botvinnik_1948"
+ply = 19
+source = "Smyslov-Botvinnik, Moscow 1948"
+desc = "10.Bxf6 gxf6: White gives up the bishop pair to double Black's f-pawns"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "pawns"]
+expect = ["bishop_pair_lost", "doubled_opp_pawns"]
+
+[[case]]
+id = "smyslov_botvinnik_1948_ng1_retreat"
+game = "imbalances/smyslov_botvinnik_1948"
+ply = 51
+source = "Smyslov-Botvinnik, Moscow 1948"
+desc = "26.Ng1 forces White's knight onto a passive back-rank square"
+tags = ["two_bishops_vs_two_knights", "knights"]
+expect = ["knight_sidelined"]
+
+[[case]]
+id = "rosenthal_steinitz_1873_c5_chases_d4_knight"
+game = "imbalances/rosenthal_steinitz_1873"
+ply = 1
+source = "Rosenthal-Steinitz, Vienna 1873"
+desc = "1...c5 dislodges White's centralized knight from d4"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "knights"]
+expect = [{ code = "opp_knight_chased", square = "d4" }]
+
+[[case]]
+id = "rosenthal_steinitz_1873_f6_chases_e5_knight"
+game = "imbalances/rosenthal_steinitz_1873"
+ply = 9
+source = "Rosenthal-Steinitz, Vienna 1873"
+desc = "5...f6 drives White's knight away from its e5 post"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "knights"]
+expect = [{ code = "opp_knight_chased", square = "e5" }]
+
+[[case]]
+id = "rosenthal_steinitz_1873_h5_chases_g4_knight"
+game = "imbalances/rosenthal_steinitz_1873"
+ply = 11
+source = "Rosenthal-Steinitz, Vienna 1873"
+desc = "6...h5 pushes White's knight off g4 toward passive f2"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "knights"]
+expect = [{ code = "opp_knight_chased", square = "g4" }]
+
+[[case]]
+id = "rosenthal_steinitz_1873_bb7_activates_bishop"
+game = "imbalances/rosenthal_steinitz_1873"
+ply = 17
+source = "Rosenthal-Steinitz, Vienna 1873"
+desc = "9...Bb7 activates Black's light-squared bishop along the a8-h1 diagonal"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "active_bishop"]
+expect = ["bishop_activated"]
+
+[[case]]
+id = "longren_silman_1989_fxe5_opens_diagonal"
+game = "imbalances/longren_silman_1989"
+ply = 5
+source = "Longren-Silman, Santa Barbara 1989"
+desc = "3...fxe5 opens the center and activates Black's g7-bishop"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "active_bishop"]
+expect = ["bishop_activated"]
+
+[[case]]
+id = "taimanov_euwe_1953_nxe4_favorable_trade"
+game = "imbalances/taimanov_euwe_1953"
+ply = 3
+source = "Taimanov-Euwe, Zurich 1953"
+desc = "2...Nxe4 3.fxe4 trades a knight for White's active bishop, leaving White with only the bad c1-bishop"
+tags = ["two_bishops_vs_two_knights", "bishops", "knights", "minor_trade", "closed_position"]
+expect = ["favorable_minor_trade"]
+
+[[case]]
+id = "taimanov_euwe_1953_nf3_outpost"
+game = "imbalances/taimanov_euwe_1953"
+ply = 7
+source = "Taimanov-Euwe, Zurich 1953"
+desc = "4...Nf3+ plants Black's knight on a dominant kingside square"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "f3" }]
+
+[[case]]
+id = "wolf_rubinstein_1922_nf4_outpost"
+game = "imbalances/wolf_rubinstein_1922"
+ply = 13
+source = "Wolf-Rubinstein, Teplitz-Schonau 1922"
+desc = "7...Nf4 lands Black's rerouted knight on the f4 support point"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost", "closed_position"]
+expect = [{ code = "knight_outpost", square = "f4" }]
+
+[[case]]
+id = "wolf_rubinstein_1922_bxf4_loses_bishop_pair"
+game = "imbalances/wolf_rubinstein_1922"
+ply = 16
+source = "Wolf-Rubinstein, Teplitz-Schonau 1922"
+desc = "9.Bxf4 gxf4 concedes the bishop pair and leaves White with a bad light-squared bishop"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "minor_trade"]
+expect = ["bishop_pair_lost"]
+
+[[case]]
+id = "wolf_rubinstein_1922_d5_worsens_bishop"
+game = "imbalances/wolf_rubinstein_1922"
+ply = 20
+source = "Wolf-Rubinstein, Teplitz-Schonau 1922"
+desc = "11.d5 places another central pawn on a light square, further entombing White's light-squared bishop"
+tags = ["two_bishops_vs_two_knights", "bishops", "bad_bishop", "closed_position"]
+expect = ["worsened_own_bishop"]
+
+[[case]]
+id = "wolf_rubinstein_1922_nc5_outpost"
+game = "imbalances/wolf_rubinstein_1922"
+ply = 33
+source = "Wolf-Rubinstein, Teplitz-Schonau 1922"
+desc = "17...Nc5 establishes Black's knight on a permanent c5 outpost"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost", "closed_position"]
+expect = [{ code = "knight_outpost", square = "c5", knight_type = "superior" }]
+
+[[case]]
+id = "wolf_rubinstein_1922_bxa5_passed_pawn"
+game = "imbalances/wolf_rubinstein_1922"
+ply = 39
+source = "Wolf-Rubinstein, Teplitz-Schonau 1922"
+desc = "20...bxa5 opens the b-file and creates a passed a-pawn"
+tags = ["two_bishops_vs_two_knights", "pawns"]
+expect = ["created_passed_pawn"]
+
+[[case]]
+id = "ogaard_flesch_1974_bxc3_bishop_pair_trade"
+game = "imbalances/ogaard_flesch_1974"
+ply = 18
+source = "Ogaard-Flesch, Oslo 1974"
+desc = "9...Bxc3 10.bxc3 concedes the bishop pair in the Nimzo-Indian"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "pawns"]
+expect = ["bishop_pair_lost", "doubled_opp_pawns"]
+
+[[case]]
+id = "ogaard_flesch_1974_bxf3_two_knights_vs_two_bishops"
+game = "imbalances/ogaard_flesch_1974"
+ply = 30
+source = "Ogaard-Flesch, Oslo 1974"
+desc = "15...Bxf3 16.Qxf3 voluntarily enters two knights vs two bishops to prepare ...e5 and a c5 outpost"
+tags = ["two_bishops_vs_two_knights", "bishops", "knights", "minor_trade"]
+forbid = ["bishop_pair_lost"]
+
+[[case]]
+id = "ogaard_flesch_1974_nc5_outpost"
+game = "imbalances/ogaard_flesch_1974"
+ply = 44
+source = "Ogaard-Flesch, Oslo 1974"
+desc = "22...Nc5 posts Black's knight on the created c5 support point"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "c5", knight_type = "superior" }]
+
+[[case]]
+id = "portisch_karpov_1978_bxc3_bishop_pair_trade"
+game = "imbalances/portisch_karpov_1978"
+ply = 26
+source = "Portisch-Karpov, Bugojno 1978"
+desc = "13...Bxc3 14.bxc3 concedes the bishop pair while doubling White's c-pawns"
+tags = ["two_bishops_vs_two_knights", "bishop_pair", "bishops", "pawns"]
+expect = ["bishop_pair_lost", "doubled_opp_pawns"]
+
+[[case]]
+id = "portisch_karpov_1978_nc5_outpost"
+game = "imbalances/portisch_karpov_1978"
+ply = 46
+source = "Portisch-Karpov, Bugojno 1978"
+desc = "23...Nc5 occupies the c5 outpost created after ...e5"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "c5", knight_type = "superior" }]
+
+[[case]]
+id = "portisch_karpov_1978_ne3_sixth_rank_outpost"
+game = "imbalances/portisch_karpov_1978"
+ply = 70
+source = "Portisch-Karpov, Bugojno 1978"
+desc = "35...Ne3 plants Black's knight on a winning 6th-rank outpost"
+tags = ["two_bishops_vs_two_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "e3", knight_type = "winning" }]

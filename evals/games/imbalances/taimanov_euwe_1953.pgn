@@ -1,0 +1,11 @@
+[Event "Zurich Candidates"]
+[Site "Zurich"]
+[Date "1953"]
+[Round "?"]
+[White "Taimanov, Mark"]
+[Black "Euwe, Max"]
+[Result "*"]
+[FEN "r4rk1/pp3ppp/5n2/2pPp3/2P1B2n/P3PP2/5P1P/R1B2RK1 b - - 0 1"]
+[SetUp "1"]
+
+1... Rae8 2. a4 Nxe4 3. fxe4 f5 4. exf5 Nf3+ 5. Kg2 e4 *

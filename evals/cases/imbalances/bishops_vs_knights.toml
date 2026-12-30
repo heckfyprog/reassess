@@ -1,0 +1,218 @@
+[[case]]
+id = "smyslov_rudakovsky_1945_bxc4_trade"
+game = "imbalances/smyslov_rudakovsky_1945"
+ply = 3
+source = "Smyslov-Rudakovsky, Moscow 1945"
+desc = "2.Bxc4 Qxc4: White trades passive e2-bishop for Black's active bishop guarding d5"
+tags = ["bishops_vs_knights", "bishops", "minor_trade"]
+expect = ["favorable_minor_trade"]
+
+[[case]]
+id = "smyslov_rudakovsky_1945_bxf6_clears_outpost"
+game = "imbalances/smyslov_rudakovsky_1945"
+ply = 7
+source = "Smyslov-Rudakovsky, Moscow 1945"
+desc = "4.Bxf6 Bxf6: trading bishop for f6-knight removes the last defender of d5 outpost"
+tags = ["bishops_vs_knights", "knights", "outpost", "minor_trade"]
+forbid = ["unfavorable_minor_trade"]
+
+[[case]]
+id = "smyslov_rudakovsky_1945_nd5_outpost"
+game = "imbalances/smyslov_rudakovsky_1945"
+ply = 9
+source = "Smyslov-Rudakovsky, Moscow 1945"
+desc = "5.Nd5 establishes a dominant central knight outpost superior to Black's bishop"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "d5", knight_type = "superior" }]
+
+[[case]]
+id = "blohm_silman_1981_nxd5_entombs_bishop"
+game = "imbalances/blohm_silman_1981"
+ply = 3
+source = "Blohm-Silman, San Francisco 1981"
+desc = "2.Nxd5 exd5 forces Black's pawn onto light-squared d5, turning c8-bishop bad"
+tags = ["bishops_vs_knights", "bishops", "bad_bishop"]
+expect = [{ code = "worsened_opp_bishop", bishop = "light_bishop", after = "bad" }]
+
+[[case]]
+id = "blohm_silman_1981_nd4_blockade"
+game = "imbalances/blohm_silman_1981"
+ply = 5
+source = "Blohm-Silman, San Francisco 1981"
+desc = "3.Nd4 blockades Black's isolated d5-pawn on an active central post"
+tags = ["bishops_vs_knights", "knights", "blockade"]
+expect = [{ code = "knight_blockade", square = "d4", pawn = "d5" }]
+
+[[case]]
+id = "blohm_silman_1981_bxf3_shatters_kingside"
+game = "imbalances/blohm_silman_1981"
+ply = 14
+source = "Blohm-Silman, San Francisco 1981"
+desc = "7...Bxf3 8.gxf3 Qxf3 converts superior bishop into an extra pawn and shattered White kingside"
+tags = ["bishops_vs_knights", "bishops", "pawns"]
+expect = ["isolated_opp_pawn", "damaged_opp_structure"]
+
+[[case]]
+id = "botvinnik_flohr_1936_nc4_reroute"
+game = "imbalances/botvinnik_flohr_1936"
+ply = 5
+source = "Botvinnik-Flohr, Moscow 1936"
+desc = "3.Nc4 brings rerouted knight off the rim toward the d6 outpost"
+tags = ["bishops_vs_knights", "knights"]
+expect = [{ code = "knight_improved", from = "a3", square = "c4" }]
+
+[[case]]
+id = "botvinnik_flohr_1936_nd6_outpost"
+game = "imbalances/botvinnik_flohr_1936"
+ply = 7
+source = "Botvinnik-Flohr, Moscow 1936"
+desc = "4.Nd6 plants knight on crushing 6th-rank outpost dominating Black's bishop"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "d6", knight_type = "winning" }]
+
+[[case]]
+id = "botvinnik_flohr_1936_bxd6_passed_pawn"
+game = "imbalances/botvinnik_flohr_1936"
+ply = 14
+source = "Botvinnik-Flohr, Moscow 1936"
+desc = "7...Bxd6 8.exd6: eliminating dominant d6-knight yields White a decisive d6 passed pawn"
+tags = ["bishops_vs_knights", "pawns"]
+expect = [{ code = "allowed_passed_pawn", squares = "d6" }]
+
+[[case]]
+id = "alekhine_junge_1942_nf5_attack"
+game = "imbalances/alekhine_junge_1942"
+ply = 1
+source = "Alekhine-Junge, Warsaw 1942"
+desc = "1.Nf5 activates g3-knight toward g7 before Black can coordinate ...Nb6-c4"
+tags = ["bishops_vs_knights", "knights"]
+expect = [{ code = "knight_improved", from = "g3", square = "f5" }]
+
+[[case]]
+id = "alekhine_junge_1942_ndc4_blocks_bishop"
+fen = "3r1rk1/2q2ppp/1npn4/1p2p3/4P3/1BP2QNP/1P1R1PP1/3R2K1 b - - 4 2"
+moves = "Ndc4"
+detector = "minor_pieces"
+source = "Alekhine-Junge, Warsaw 1942 (variation)"
+desc = "2...Ndc4 blocks White's active b3-bishop and attacks b2"
+tags = ["bishops_vs_knights", "bishops", "knights"]
+expect = ["worsened_opp_bishop"]
+
+[[case]]
+id = "alekhine_junge_1942_exf5_frees_e4_for_bishop"
+fen = "2nr1rk1/2q2ppp/2p5/1p2pn2/4P3/1BP2Q1P/1P3PP1/R2R2K1 w - - 0 2"
+moves = "exf5"
+detector = "minor_pieces"
+source = "Alekhine-Junge, Warsaw 1942 (variation)"
+desc = "2.exf5 clears light-squared e4 pawn, giving White's bishop permanent superiority"
+tags = ["bishops_vs_knights", "bishops"]
+expect = ["bishop_activated"]
+
+[[case]]
+id = "poletayev_flohr_1951_c4_chases_knight"
+game = "imbalances/poletayev_flohr_1951"
+ply = 1
+source = "Poletayev-Flohr, Moscow 1951"
+desc = "1.c4 dislodges Black's centralized d5-knight and opens the long diagonal for g2-bishop"
+tags = ["bishops_vs_knights", "bishops", "knights"]
+expect = [{ code = "opp_knight_chased", square = "d5" }]
+
+[[case]]
+id = "okelly_najdorf_1950_nxd5_entombs_g2_bishop"
+game = "imbalances/okelly_najdorf_1950"
+ply = 1
+source = "O'Kelly-Najdorf, Dubrovnik 1950"
+desc = "1...Nxd5 2.exd5 draws White's e-pawn to light-squared d5, making g2-bishop permanently bad"
+tags = ["bishops_vs_knights", "bishops", "bad_bishop"]
+expect = [{ code = "worsened_opp_bishop", bishop = "light_bishop", after = "bad" }]
+
+[[case]]
+id = "okelly_najdorf_1950_bxb5_favorable_trade"
+game = "imbalances/okelly_najdorf_1950"
+ply = 3
+source = "O'Kelly-Najdorf, Dubrovnik 1950"
+desc = "2...Bxb5 3.cxb5 trades Black's bad light-squared bishop for White's active b5-knight"
+tags = ["bishops_vs_knights", "knights", "minor_trade"]
+expect = ["favorable_minor_trade"]
+
+[[case]]
+id = "okelly_najdorf_1950_axb2_secures_c5_outpost"
+game = "imbalances/okelly_najdorf_1950"
+ply = 9
+source = "O'Kelly-Najdorf, Dubrovnik 1950"
+desc = "5...axb2 6.Qxb2 eliminates White's b2-pawn so Black's c5-knight becomes an unassailable outpost"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost_secured", square = "c5", knight_type = "superior" }]
+
+[[case]]
+id = "okelly_najdorf_1950_nc5_return"
+game = "imbalances/okelly_najdorf_1950"
+ply = 21
+source = "O'Kelly-Najdorf, Dubrovnik 1950"
+desc = "11...Nc5 returns Black's knight to its permanent c5 outpost"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "c5", knight_type = "superior" }]
+
+[[case]]
+id = "okelly_najdorf_1950_ne4_endgame_outpost"
+game = "imbalances/okelly_najdorf_1950"
+ply = 39
+source = "O'Kelly-Najdorf, Dubrovnik 1950"
+desc = "20...Ne4 posts Black's dominant knight on e4 to invade White's pawns"
+tags = ["bishops_vs_knights", "knights", "outpost", "endgame"]
+expect = [{ code = "knight_outpost", square = "e4", knight_type = "superior" }]
+
+[[case]]
+id = "schlechter_john_1905_ne4_not_permanent_outpost"
+game = "imbalances/schlechter_john_1905"
+ply = 18
+source = "Schlechter-John, Barmen 1905"
+desc = "9...Ne4 is not a permanent outpost because White retains the f2-f3 pawn break"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+forbid = ["knight_outpost"]
+
+[[case]]
+id = "schlechter_john_1905_ne5_outpost"
+game = "imbalances/schlechter_john_1905"
+ply = 25
+source = "Schlechter-John, Barmen 1905"
+desc = "13.Ne5 occupies the permanent e5 Stonewall hole"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "e5", knight_type = "superior" }]
+
+[[case]]
+id = "schlechter_john_1905_bxe4_favorable_trade"
+game = "imbalances/schlechter_john_1905"
+ply = 27
+source = "Schlechter-John, Barmen 1905"
+desc = "14.Bxe4 fxe4 trades White's restricted bishop for Black's active e4-knight in a closed structure"
+tags = ["bishops_vs_knights", "knights", "closed_position", "minor_trade"]
+expect = ["favorable_minor_trade"]
+
+[[case]]
+id = "schlechter_john_1905_nxd7_criminal_trade"
+fen = "r2q1rk1/ppnb2pp/2p1p3/2PpN3/3P1P2/1PN2RP1/PQ5P/4R1K1 w - - 3 22"
+moves = "Nxd7 Qxd7"
+detector = "minor_pieces"
+source = "Schlechter-John, Barmen 1905 (variation)"
+desc = "22.Nxd7? Qxd7 criminally trades White's dominant e5-knight for Black's bad Stonewall bishop"
+tags = ["bishops_vs_knights", "bishops", "knights", "minor_trade"]
+expect = [{ code = "unfavorable_minor_trade", my_piece = "knight", my_type = "superior", opp_piece = "light_bishop", opp_type = "bad" }]
+
+[[case]]
+id = "schlechter_john_1905_nf6_sixth_rank_hole"
+game = "imbalances/schlechter_john_1905"
+ply = 75
+source = "Schlechter-John, Barmen 1905"
+desc = "38.Nf6 plants second knight on a 6th-rank hole in Black's camp"
+tags = ["bishops_vs_knights", "knights", "outpost"]
+expect = [{ code = "knight_outpost", square = "f6", knight_type = "winning" }]
+
+[[case]]
+id = "schlechter_john_1905_ne5_endgame_return"
+game = "imbalances/schlechter_john_1905"
+ply = 87
+source = "Schlechter-John, Barmen 1905"
+desc = "44.Ne5 brings remaining knight from h6 back to the central e5 outpost"
+tags = ["bishops_vs_knights", "knights", "outpost", "endgame"]
+expect = [{ code = "knight_outpost", square = "e5", knight_type = "superior" }]

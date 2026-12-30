@@ -1,10 +1,14 @@
 import argparse
 import json
+import os
 import re
+import shutil
+import sys
 import threading
 import tomllib
 import webbrowser
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 import chess
@@ -31,6 +35,184 @@ DETECTORS = {
     "pawns": analyze_pawn_structures,
 }
 
+SUITE_ORDER: dict[str, int] = {
+    "static": 0,
+    "imbalances": 1,
+    "puzzles": 2,
+    "full_games": 3,
+}
+
+TOPIC_ORDER: dict[str, int] = {
+    "bishops": 0,
+    "knights": 1,
+    "bishops_vs_knights": 2,
+    "two_bishops_vs_two_knights": 3,
+    "minor_pieces": 4,
+    "pawns": 5,
+}
+
+THEME_ORDER: dict[str, int] = {
+    "minor_pieces": 0,
+    "pawns": 1,
+}
+
+STEM_TO_THEME: dict[str, str] = {
+    "bishops": "minor_pieces",
+    "knights": "minor_pieces",
+    "bishops_vs_knights": "minor_pieces",
+    "two_bishops_vs_two_knights": "minor_pieces",
+    "minor_pieces": "minor_pieces",
+    "pawns": "pawns",
+}
+
+
+class _Palette:
+    def __init__(self, enabled: bool) -> None:
+        self.enabled = enabled
+
+    def _wrap(self, text: str, code: str) -> str:
+        return f"\033[{code}m{text}\033[0m" if self.enabled and text else text
+
+    def bold(self, text: str) -> str:
+        return self._wrap(text, "1")
+
+    def dim(self, text: str) -> str:
+        return self._wrap(text, "2")
+
+    def green(self, text: str, *, bold: bool = False) -> str:
+        return self._wrap(text, "1;32" if bold else "32")
+
+    def red(self, text: str, *, bold: bool = False) -> str:
+        return self._wrap(text, "1;31" if bold else "31")
+
+    def yellow(self, text: str, *, bold: bool = False) -> str:
+        return self._wrap(text, "1;33" if bold else "33")
+
+    def cyan(self, text: str, *, bold: bool = False) -> str:
+        return self._wrap(text, "1;36" if bold else "36")
+
+    def blue(self, text: str, *, bold: bool = False) -> str:
+        return self._wrap(text, "1;94" if bold else "94")
+
+
+def _make_palette(no_color: bool = False) -> _Palette:
+    if no_color or os.getenv("NO_COLOR"):
+        return _Palette(False)
+    if os.getenv("FORCE_COLOR"):
+        return _Palette(True)
+    return _Palette(sys.stdout.isatty())
+
+
+def _truncate(text: str, width: int) -> str:
+    if width <= 0 or len(text) <= width:
+        return text
+    if width <= 1:
+        return text[:width]
+    return f"{text[: width - 1]}…"
+
+
+def _pad(text: str, width: int, *, align: str = "left") -> str:
+    clipped = _truncate(text, width)
+    pad_len = max(0, width - len(clipped))
+    if align == "right":
+        return (" " * pad_len) + clipped
+    return clipped + (" " * pad_len)
+
+
+@dataclass(frozen=True, slots=True)
+class _CaseSpec:
+    suite: str
+    file_stem: str
+    group_label: str
+    mode: str
+    tags: frozenset[str]
+    case: dict
+
+
+@dataclass(slots=True)
+class _EvalRow:
+    spec: _CaseSpec
+    ok: bool
+    errors: list[str]
+    actual: dict
+    target_label: str
+
+
+def _suite_sort_key(suite: str) -> tuple[int, str]:
+    if not suite:
+        return (99, "")
+    return (SUITE_ORDER.get(suite, 50), suite)
+
+
+def _topic_sort_key(stem: str) -> tuple[int, int, str]:
+    if stem in TOPIC_ORDER:
+        return (0, TOPIC_ORDER[stem], stem)
+    return (1, int("_vs_" in stem), stem)
+
+
+def _collect_ordered_cases(
+    *,
+    mode_filter: str | None,
+    only_filter: str | None,
+) -> list[_CaseSpec]:
+    grouped_files: list[tuple[tuple[tuple[int, str], tuple[int, int, str]], Path]] = []
+    for path in CASES_DIR.rglob("*.toml"):
+        rel = path.relative_to(CASES_DIR)
+        suite = rel.parent.as_posix() if rel.parent != Path(".") else ""
+        key = (_suite_sort_key(suite), _topic_sort_key(path.stem))
+        grouped_files.append((key, path))
+
+    grouped_files.sort(key=lambda item: item[0])
+    specs: list[_CaseSpec] = []
+
+    for _, path in grouped_files:
+        rel_no_ext = path.relative_to(CASES_DIR).with_suffix("")
+        suite = path.parent.name if path.parent != CASES_DIR else ""
+        group_label = f"{suite} / {path.stem}" if suite else path.stem
+        path_tags = set(rel_no_ext.parts) | {rel_no_ext.as_posix()}
+
+        raw_cases = tomllib.loads(path.read_text(encoding="utf-8")).get("case", [])
+        game_first_seen: dict[str, int] = {}
+        indexed_cases: list[tuple[tuple[int, int, int, int], _CaseSpec]] = []
+
+        for idx, case in enumerate(raw_cases):
+            if not any(
+                case.get(k) for k in ("expect", "forbid", "class", "bishop_type", "knight_type")
+            ):
+                continue
+            mode = "position" if "fen" in case else "game"
+            tags = frozenset(
+                t for t in (set(case.get("tags", ())) | path_tags | {case.get("detector", "")}) if t
+            )
+            if (mode_filter and mode != mode_filter) or (only_filter and only_filter not in tags):
+                continue
+
+            if mode == "position":
+                order_key = (0, 0, 0, idx)
+            else:
+                gid = str(case.get("game", ""))
+                g_ord = game_first_seen.setdefault(gid, len(game_first_seen))
+                order_key = (1, g_ord, int(case.get("ply", 0)), idx)
+
+            indexed_cases.append(
+                (
+                    order_key,
+                    _CaseSpec(
+                        suite=suite,
+                        file_stem=path.stem,
+                        group_label=group_label,
+                        mode=mode,
+                        tags=tags,
+                        case=case,
+                    ),
+                )
+            )
+
+        indexed_cases.sort(key=lambda item: item[0])
+        specs.extend(spec for _, spec in indexed_cases)
+
+    return specs
+
 
 def _match_note(note: object, exp: str | dict) -> bool:
     if isinstance(exp, str):
@@ -40,6 +222,17 @@ def _match_note(note: object, exp: str | dict) -> bool:
     if "impact" in exp and str(getattr(note, "impact", "")) != exp["impact"]:
         return False
     details = getattr(note, "details", None) or {}
+    return all(details.get(k) == v for k, v in exp.items() if k not in ("code", "impact"))
+
+
+def _match_serialized_note(note: dict, exp: str | dict) -> bool:
+    if isinstance(exp, str):
+        return note.get("code") == exp
+    if note.get("code") != exp["code"]:
+        return False
+    if "impact" in exp and note.get("impact") != exp["impact"]:
+        return False
+    details = note.get("details") or {}
     return all(details.get(k) == v for k, v in exp.items() if k not in ("code", "impact"))
 
 
@@ -192,6 +385,8 @@ def _eval_case(
         }
         for n in notes
     ]
+    if cls is not None:
+        actual["classification"] = cls
 
     for exp in case.get("expect", ()):
         if not any(_match_note(n, exp) for n in notes):
@@ -211,6 +406,395 @@ def _eval_case(
         errors.append(f"ACTUAL   {got}")
 
     return not errors, errors, actual
+
+
+def _build_target_label(case: dict, mem_cache: dict) -> str:
+    if "fen" in case:
+        moves = case.get("moves", "").strip()
+        return f"FEN · {moves}" if moves else "FEN"
+
+    gid = str(case.get("game", ""))
+    short_game = Path(gid).name
+    ply = int(case.get("ply", 0))
+    payload = mem_cache.get(gid)
+    if payload and 1 <= ply <= len(payload.get("plies", ())):
+        p = payload["plies"][ply - 1]
+        sep = "." if p["is_white"] else "..."
+        return f"{short_game} #{ply} ({p['move_number']}{sep}{p['san']})"
+    return f"{short_game} #{ply}"
+
+
+def _short_piece_key(key: str) -> str:
+    if key.startswith("white_"):
+        return f"w_{key.removeprefix('white_')}"
+    if key.startswith("black_"):
+        return f"b_{key.removeprefix('black_')}"
+    return key
+
+
+def _format_exp_item(exp: str | dict) -> str:
+    if isinstance(exp, str):
+        return f"+{exp}"
+    code = exp["code"]
+    extras = [f"{v}" for k, v in exp.items() if k != "code"]
+    return f"+{code}[{','.join(extras)}]" if extras else f"+{code}"
+
+
+def _format_checks_cell(row: _EvalRow, pal: _Palette, max_width: int) -> str:
+    case = row.spec.case
+    actual = row.actual
+    tokens: list[tuple[str, bool]] = []
+
+    if "bishop_type" in case:
+        b_act = actual.get("bishop_type", {})
+        for key, want in case["bishop_type"].items():
+            side, b_col = key.split("_", 1)
+            got = b_act.get(side, {}).get(b_col)
+            allowed = [want] if isinstance(want, str) else list(want)
+            want_str = want if isinstance(want, str) else "|".join(str(x) for x in want)
+            tokens.append((f"{_short_piece_key(key)}={want_str}", got in allowed))
+
+    if "knight_type" in case:
+        k_act = actual.get("knight_type", {})
+        for key, want in case["knight_type"].items():
+            side, sq = key.split("_", 1)
+            got = k_act.get(side, {}).get(sq)
+            allowed = [want] if isinstance(want, str) else list(want)
+            want_str = want if isinstance(want, str) else "|".join(str(x) for x in want)
+            tokens.append((f"{_short_piece_key(key)}={want_str}", got in allowed))
+
+    notes = actual.get("notes", ())
+    actual_codes = {n.get("code") for n in notes}
+
+    for exp in case.get("expect", ()):
+        matched = any(_match_serialized_note(n, exp) for n in notes)
+        tokens.append((_format_exp_item(exp), matched))
+
+    for bad in case.get("forbid", ()):
+        tokens.append((f"!{bad}", bad not in actual_codes))
+
+    if allowed_cls := case.get("class"):
+        cls = actual.get("classification")
+        cls_str = "|".join(str(x) for x in allowed_cls)
+        tokens.append((f"cls={cls_str}", cls in allowed_cls))
+
+    parts: list[str] = []
+    used = 0
+    for idx, (plain, passed) in enumerate(tokens):
+        sep = ", " if idx > 0 else ""
+        if max_width > 8 and used + len(sep) + len(plain) > max_width:
+            remain = max(0, max_width - used - len(sep))
+            if remain >= 4:
+                clipped = _truncate(plain, remain)
+                styled = pal.green(clipped) if passed else pal.red(clipped)
+                parts.append(f"{pal.dim(sep)}{styled}")
+            elif not parts:
+                clipped = _truncate(plain, max_width)
+                parts.append(pal.green(clipped) if passed else pal.red(clipped))
+            else:
+                parts.append(pal.dim(" …"))
+            break
+        styled = pal.green(plain) if passed else pal.red(plain)
+        parts.append(f"{pal.dim(sep)}{styled}" if sep else styled)
+        used += len(sep) + len(plain)
+
+    return "".join(parts)
+
+
+def _format_actual_summary(row: _EvalRow, pal: _Palette) -> str:
+    actual = row.actual
+    if "bishop_type" in actual or "knight_type" in actual:
+        pieces: list[str] = []
+        for side_short, side in (("w", "white"), ("b", "black")):
+            for b_col, bt in (actual.get("bishop_type", {}).get(side) or {}).items():
+                pieces.append(f"{side_short}_{b_col}={bt}")
+            for sq, kt in (actual.get("knight_type", {}).get(side) or {}).items():
+                pieces.append(f"{side_short}_{sq}={kt}")
+        return pal.yellow(", ".join(pieces)) if pieces else pal.dim("—")
+
+    notes = actual.get("notes", ())
+    if not notes:
+        return pal.dim("—")
+    formatted: list[str] = []
+    for n in notes:
+        imp = n.get("impact", "")
+        sign = "+" if imp == "positive" else ("-" if imp == "negative" else "·")
+        code = str(n.get("code", ""))
+        det = n.get("details") or {}
+        det_str = "(" + ", ".join(f"{k}={v}" for k, v in det.items()) + ")" if det else ""
+        token = f"{code}{det_str} [{sign}]"
+        if imp == "positive":
+            formatted.append(pal.green(token))
+        elif imp == "negative":
+            formatted.append(pal.red(token))
+        else:
+            formatted.append(pal.yellow(token))
+    return ", ".join(formatted)
+
+
+def _rate_style(pct: float, text: str, pal: _Palette, *, bold: bool = True) -> str:
+    if pct >= 80.0:
+        return pal.green(text, bold=bold)
+    if pct >= 70.0:
+        return pal.blue(text, bold=bold)
+    if pct >= 50.0:
+        return pal.yellow(text, bold=bold)
+    return pal.red(text, bold=bold)
+
+
+def _progress_bar(ok_n: int, all_n: int, pal: _Palette, width: int = 12) -> str:
+    if all_n <= 0:
+        return pal.dim("░" * width)
+    pct = (ok_n / all_n) * 100.0
+    filled = round((ok_n / all_n) * width)
+    if 0 < ok_n < all_n:
+        filled = min(width - 1, max(1, filled))
+    good = _rate_style(pct, "█" * filled, pal, bold=False)
+    rest = pal.dim("░" * (width - filled))
+    return f"{good}{rest}"
+
+
+def _print_benchmark_results(rows: list[_EvalRow], pal: _Palette) -> None:
+    if not rows:
+        print(pal.yellow("No matching benchmark cases found."))
+        return
+
+    term_w = shutil.get_terminal_size((132, 24)).columns
+    id_w = min(38, max(7, max(len(r.spec.case["id"]) for r in rows)))
+    tgt_w = min(32, max(6, max(len(r.target_label) for r in rows)))
+    fixed_w = 2 + 6 + 2 + id_w + 2 + tgt_w + 2
+    chk_w = max(32, term_w - fixed_w)
+
+    sections: list[tuple[str, list[_EvalRow]]] = []
+    by_group: dict[str, list[_EvalRow]] = {}
+    for row in rows:
+        lbl = row.spec.group_label
+        if lbl not in by_group:
+            bucket: list[_EvalRow] = []
+            by_group[lbl] = bucket
+            sections.append((lbl, bucket))
+        by_group[lbl].append(row)
+
+    total_cases = len(rows)
+    banner = f"REASSESS BENCHMARK  ·  {total_cases} cases across {len(sections)} suites"
+    print(pal.bold(pal.cyan(banner)))
+
+    for group_label, group_rows in sections:
+        ok_cnt = sum(int(r.ok) for r in group_rows)
+        all_cnt = len(group_rows)
+        pct = (ok_cnt / all_cnt * 100.0) if all_cnt else 0.0
+        score_badge = _rate_style(pct, f"{ok_cnt}/{all_cnt} ({pct:.0f}%)", pal)
+        print(f"\n{pal.cyan('▸', bold=True)} {pal.bold(group_label)}  {score_badge}")
+
+        hdr = f"  {_pad('STATUS', 6)}  {_pad('CASE ID', id_w)}  {_pad('TARGET', tgt_w)}  CHECKS"
+        rule = f"  {'─' * 6}  {'─' * id_w}  {'─' * tgt_w}  {'─' * min(chk_w, 38)}"
+        print(pal.dim(hdr))
+        print(pal.dim(rule))
+
+        for r in group_rows:
+            status = pal.green("✓ PASS", bold=True) if r.ok else pal.red("✗ FAIL", bold=True)
+            cid_plain = _pad(r.spec.case["id"], id_w)
+            cid = cid_plain if r.ok else pal.bold(cid_plain)
+            tgt = pal.cyan(_pad(r.target_label, tgt_w)) if not r.ok else _pad(r.target_label, tgt_w)
+            checks = _format_checks_cell(r, pal, chk_w)
+            print(f"  {status}  {cid}  {tgt}  {checks}")
+
+            if not r.ok:
+                src = r.spec.case.get("source", "")
+                desc = r.spec.case.get("desc", "")
+                if desc or src:
+                    meta = f"{desc}  ({src})" if (desc and src) else (desc or src)
+                    print(f"          {pal.dim('desc   │')} {pal.dim(meta)}")
+                for err in r.errors:
+                    if err.startswith("ACTUAL   "):
+                        continue
+                    cleaned = re.sub(r"\s{2,}", " ", err.strip())
+                    print(f"          {pal.dim('reason │')} {pal.red(cleaned)}")
+                print(f"          {pal.dim('actual │')} {_format_actual_summary(r, pal)}")
+
+    _print_summary_tables(rows, pal)
+
+
+def _theme_for_stem(stem: str) -> str:
+    return STEM_TO_THEME.get(stem, stem)
+
+
+def _theme_sort_key(theme: str) -> tuple[int, str]:
+    return (THEME_ORDER.get(theme, 50), theme)
+
+
+def _format_summary_row(
+    prefix_styled: str,
+    label_text: str,
+    label_width: int,
+    ok_n: int,
+    all_n: int,
+    pal: _Palette,
+    *,
+    bold: bool = False,
+) -> str:
+    fail_n = all_n - ok_n
+    pct = (ok_n / all_n * 100.0) if all_n else 0.0
+
+    padded_lbl = _pad(label_text, label_width)
+    styled_lbl = pal.bold(padded_lbl) if bold else padded_lbl
+    pass_col = pal.green(_pad(str(ok_n), 4, align="right"), bold=bold)
+    fail_col = (
+        pal.red(_pad(str(fail_n), 4, align="right"), bold=True)
+        if fail_n
+        else pal.dim(_pad("0", 4, align="right"))
+    )
+    tot_plain = _pad(str(all_n), 5, align="right")
+    tot_col = pal.bold(tot_plain) if bold else tot_plain
+    rate_col = _rate_style(pct, _pad(f"{pct:.1f}%", 7, align="right"), pal)
+    bar = _progress_bar(ok_n, all_n, pal)
+    return f"  {prefix_styled}{styled_lbl}  {pass_col}  {fail_col}  {tot_col}  {rate_col}  {bar}"
+
+
+def _print_summary_tables(rows: list[_EvalRow], pal: _Palette) -> None:
+    imbalance_rows = [r for r in rows if r.spec.suite != "full_games"]
+    full_game_rows = [r for r in rows if r.spec.suite == "full_games"]
+
+    # Build hierarchy: theme -> suite -> file_stem -> rows
+    by_theme: dict[str, dict[str, dict[str, list[_EvalRow]]]] = {}
+    for r in imbalance_rows:
+        theme = _theme_for_stem(r.spec.file_stem)
+        suite = r.spec.suite or "other"
+        theme_bucket = by_theme.setdefault(theme, {})
+        suite_bucket = theme_bucket.setdefault(suite, {})
+        suite_bucket.setdefault(r.spec.file_stem, []).append(r)
+
+    by_game: dict[str, list[_EvalRow]] = {}
+    for r in full_game_rows:
+        by_game.setdefault(r.spec.file_stem, []).append(r)
+
+    # Compute unified label column width so both tables align vertically
+    candidate_widths = [len("TOTAL (imbalances)"), len("TOTAL (full_games)")]
+    for theme, suites in by_theme.items():
+        candidate_widths.append(len(theme))
+        for suite, stems in suites.items():
+            candidate_widths.append(5 + len(suite))
+            for stem in stems:
+                candidate_widths.append(8 + len(stem))
+    for game_stem in by_game:
+        candidate_widths.append(len(game_stem))
+
+    grp_w = min(44, max(candidate_widths))
+    s_rule = f"  {'─' * grp_w}  {'─' * 4}  {'─' * 4}  {'─' * 5}  {'─' * 7}  {'─' * 12}"
+
+    if imbalance_rows:
+        print(f"\n{pal.bold('Summary')}")
+        s_hdr = (
+            f"  {_pad('TOPIC', grp_w)}  "
+            f"{_pad('PASS', 4, align='right')}  "
+            f"{_pad('FAIL', 4, align='right')}  "
+            f"{_pad('TOTAL', 5, align='right')}  "
+            f"{_pad('RATE', 7, align='right')}  "
+            f"PROGRESS"
+        )
+        print(pal.dim(s_hdr))
+        print(pal.dim(s_rule))
+
+        for theme in sorted(by_theme, key=_theme_sort_key):
+            suites = by_theme[theme]
+            theme_all_rows = [r for stems in suites.values() for rs in stems.values() for r in rs]
+            print(
+                _format_summary_row(
+                    "",
+                    theme,
+                    grp_w,
+                    sum(int(r.ok) for r in theme_all_rows),
+                    len(theme_all_rows),
+                    pal,
+                    bold=True,
+                )
+            )
+
+            ordered_suites = sorted(suites, key=_suite_sort_key)
+            for s_idx, suite in enumerate(ordered_suites):
+                is_last_suite = s_idx == len(ordered_suites) - 1
+                stems = suites[suite]
+                suite_all_rows = [r for rs in stems.values() for r in rs]
+                s_branch = "└─ " if is_last_suite else "├─ "
+                print(
+                    _format_summary_row(
+                        pal.dim(f"  {s_branch}"),
+                        suite,
+                        grp_w - 5,
+                        sum(int(r.ok) for r in suite_all_rows),
+                        len(suite_all_rows),
+                        pal,
+                    )
+                )
+
+                ordered_stems = sorted(stems, key=_topic_sort_key)
+                cont = "   " if is_last_suite else "│  "
+                for m_idx, stem in enumerate(ordered_stems):
+                    is_last_stem = m_idx == len(ordered_stems) - 1
+                    m_branch = "└─ " if is_last_stem else "├─ "
+                    m_rows = stems[stem]
+                    print(
+                        _format_summary_row(
+                            pal.dim(f"  {cont}{m_branch}"),
+                            stem,
+                            grp_w - 8,
+                            sum(int(r.ok) for r in m_rows),
+                            len(m_rows),
+                            pal,
+                        )
+                    )
+
+        print(pal.dim(s_rule))
+        print(
+            _format_summary_row(
+                "",
+                "TOTAL (imbalances)",
+                grp_w,
+                sum(int(r.ok) for r in imbalance_rows),
+                len(imbalance_rows),
+                pal,
+                bold=True,
+            )
+        )
+
+    if full_game_rows:
+        print(f"\n{pal.bold('Full Games')}")
+        fg_hdr = (
+            f"  {_pad('GAME', grp_w)}  "
+            f"{_pad('PASS', 4, align='right')}  "
+            f"{_pad('FAIL', 4, align='right')}  "
+            f"{_pad('TOTAL', 5, align='right')}  "
+            f"{_pad('RATE', 7, align='right')}  "
+            f"PROGRESS"
+        )
+        print(pal.dim(fg_hdr))
+        print(pal.dim(s_rule))
+
+        for game_stem in sorted(by_game):
+            g_rows = by_game[game_stem]
+            print(
+                _format_summary_row(
+                    "",
+                    game_stem,
+                    grp_w,
+                    sum(int(r.ok) for r in g_rows),
+                    len(g_rows),
+                    pal,
+                )
+            )
+
+        print(pal.dim(s_rule))
+        print(
+            _format_summary_row(
+                "",
+                "TOTAL (full_games)",
+                grp_w,
+                sum(int(r.ok) for r in full_game_rows),
+                len(full_game_rows),
+                pal,
+                bold=True,
+            )
+        )
 
 
 def _resolve_move_ply(plies: list[dict], move_spec: str) -> int:
@@ -234,7 +818,14 @@ def _resolve_move_ply(plies: list[dict], move_spec: str) -> int:
 
 
 def _inspect_game(
-    game_id: str, depth: int, move_spec: str | None, notes_only: bool, *, auto_sf: bool, no_sf: bool
+    game_id: str,
+    depth: int,
+    move_spec: str | None,
+    notes_only: bool,
+    pal: _Palette,
+    *,
+    auto_sf: bool,
+    no_sf: bool,
 ) -> None:
     payload = _load_game_analysis(game_id, depth, {}, auto_sf=auto_sf, no_sf=no_sf)
     plies = payload["plies"]
@@ -247,13 +838,27 @@ def _inspect_game(
         if notes_only and not notes:
             continue
         sep = "." if p["is_white"] else "..."
-        print(
-            f"ply {p['ply_number']:3d} | {p['move_number']}{sep}{p['san']:<7s} | "
-            f"eval={p['eval_text']:>6s} | {p['classification']}"
-        )
+        cls = p["classification"]
+        if cls in ("blunder", "mistake"):
+            cls_col = pal.red(cls)
+        elif cls == "inaccuracy":
+            cls_col = pal.yellow(cls)
+        else:
+            cls_col = pal.dim(cls)
+        move_lbl = f"{p['move_number']}{sep}{p['san']:<7s}"
+        ply_lbl = f"ply {p['ply_number']:3d}"
+        eval_lbl = f"{p['eval_text']:>6s}"
+        print(f"{pal.dim(ply_lbl)} │ {pal.bold(move_lbl)} │ eval={pal.cyan(eval_lbl)} │ {cls_col}")
         for n in notes:
-            det = f" {n['details']}" if n.get("details") else ""
-            print(f"         [{n['category']}] {n['code']} ({n['impact']}){det}")
+            det = f" {pal.dim(str(n['details']))}" if n.get("details") else ""
+            imp = n["impact"]
+            code_col = (
+                pal.green(n["code"])
+                if imp == "positive"
+                else (pal.red(n["code"]) if imp == "negative" else pal.yellow(n["code"]))
+            )
+            cat_col = pal.dim(f"[{n['category']}]")
+            print(f"         {cat_col} {code_col} ({imp}){det}")
 
 
 def _serve_view(depth: int, port: int) -> None:
@@ -406,14 +1011,16 @@ def _collect_stats(depth: int, *, auto_sf: bool, no_sf: bool) -> dict:
     }
 
 
-def _print_stats(stats: dict, baseline: dict | None = None) -> None:
-    print(f"=== Analyzer Stats ({stats['games']} games, {stats['plies']} plies) ===")
+def _print_stats(stats: dict, pal: _Palette, baseline: dict | None = None) -> None:
+    title = f"Analyzer Stats ({stats['games']} games, {stats['plies']} plies)"
+    print(pal.bold(pal.cyan(title)))
     bad_tot = stats["bad_total"]
     bad_exp = stats["bad_explained"]
     cov = (bad_exp / bad_tot * 100) if bad_tot else 0.0
-    print(f"  Bad moves covered: {bad_exp}/{bad_tot} ({cov:.1f}%)")
+    cov_col = _rate_style(cov, f"{bad_exp}/{bad_tot} ({cov:.1f}%)", pal)
+    print(f"  Bad moves covered: {cov_col}")
 
-    print("\n  Note codes:")
+    print(f"\n  {pal.bold('Note codes:')}")
     base_codes = baseline.get("codes", {}) if baseline else {}
     all_codes = sorted(
         set(stats["codes"]) | set(base_codes), key=lambda c: (-stats["codes"].get(c, 0), c)
@@ -421,13 +1028,17 @@ def _print_stats(stats: dict, baseline: dict | None = None) -> None:
     for code in all_codes:
         cur = stats["codes"].get(code, 0)
         if baseline:
-            diff = cur - base_codes.get(code, 0)
-            delta = f" ({diff:+d})" if diff else ""
-            print(f"    {code:28s} {cur:4d}{delta}")
+            diff = cur - base_codes.get(c := code, 0)
+            delta = (
+                pal.green(f" ({diff:+d})")
+                if diff > 0
+                else (pal.red(f" ({diff:+d})") if diff < 0 else "")
+            )
+            print(f"    {c:28s} {cur:4d}{delta}")
         else:
             print(f"    {code:28s} {cur:4d}")
 
-    print("\n  Classifications:")
+    print(f"\n  {pal.bold('Classifications:')}")
     for cls, cnt in stats["classifications"].items():
         print(f"    {cls:16s} {cnt:4d}")
 
@@ -440,6 +1051,7 @@ def main() -> None:
     p.add_argument("--yes", action="store_true", help="Auto-run Stockfish if cache is missing")
     p.add_argument("--no-sf", action="store_true", help="Skip Stockfish if cache is missing")
     p.add_argument("--no-save-report", action="store_true")
+    p.add_argument("--no-color", action="store_true", help="Disable ANSI colors in CLI output")
     p.add_argument(
         "--stats",
         action="store_true",
@@ -459,6 +1071,7 @@ def main() -> None:
     p.add_argument("--view", action="store_true", help="Open web UI for last report & games")
     p.add_argument("--port", type=int, default=8765)
     args = p.parse_args()
+    pal = _make_palette(args.no_color)
 
     if args.view:
         _serve_view(args.depth, args.port)
@@ -466,7 +1079,13 @@ def main() -> None:
 
     if args.inspect:
         _inspect_game(
-            args.inspect, args.depth, args.move, args.notes_only, auto_sf=args.yes, no_sf=args.no_sf
+            args.inspect,
+            args.depth,
+            args.move,
+            args.notes_only,
+            pal,
+            auto_sf=args.yes,
+            no_sf=args.no_sf,
         )
         return
 
@@ -477,83 +1096,65 @@ def main() -> None:
             if args.diff and BASELINE_PATH.exists()
             else None
         )
-        _print_stats(stats, baseline)
+        _print_stats(stats, pal, baseline)
         if args.save_baseline:
             CACHE_DIR.mkdir(parents=True, exist_ok=True)
             BASELINE_PATH.write_text(json.dumps(stats, indent=2), encoding="utf-8")
-            print(f"\nBaseline saved -> {BASELINE_PATH}")
+            print(f"\n{pal.dim(f'Baseline saved -> {BASELINE_PATH}')}")
         return
 
+    ordered_specs = _collect_ordered_cases(mode_filter=args.mode, only_filter=args.only)
     mem_cache: dict = {}
-    stats: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    evaluated_rows: list[_EvalRow] = []
     report_items: list[dict] = []
 
-    for path in sorted(CASES_DIR.rglob("*.toml")):
-        path_tags = set(path.relative_to(CASES_DIR).with_suffix("").parts)
-        for case in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):
-            mode = "position" if "fen" in case else "game"
-            tags = set(case.get("tags", ())) | path_tags | {case.get("detector", "")}
-            if (args.mode and mode != args.mode) or (args.only and args.only not in tags):
-                continue
-            if not any(
-                case.get(k) for k in ("expect", "forbid", "class", "bishop_type", "knight_type")
-            ):
-                continue
-
-            ok, errs, actual = _eval_case(
-                case, args.depth, mem_cache, auto_sf=args.yes, no_sf=args.no_sf
+    for spec in ordered_specs:
+        case = spec.case
+        ok, errs, actual = _eval_case(
+            case, args.depth, mem_cache, auto_sf=args.yes, no_sf=args.no_sf
+        )
+        target_label = _build_target_label(case, mem_cache)
+        evaluated_rows.append(
+            _EvalRow(
+                spec=spec,
+                ok=ok,
+                errors=errs,
+                actual=actual,
+                target_label=target_label,
             )
-            bucket = case.get("detector") or path.stem
-            stats[bucket][1] += 1
-            stats[bucket][0] += int(ok)
+        )
+        report_items.append(
+            {
+                "id": case["id"],
+                "file": spec.file_stem,
+                "suite": spec.suite,
+                "mode": spec.mode,
+                "tags": sorted(spec.tags),
+                "game": case.get("game"),
+                "ply": case.get("ply"),
+                "fen": case.get("fen"),
+                "moves": case.get("moves", ""),
+                "detector": case.get("detector", ""),
+                "source": case.get("source", ""),
+                "desc": case.get("desc", ""),
+                "expect": case.get("expect", []),
+                "forbid": case.get("forbid", []),
+                "bishop_type": case.get("bishop_type"),
+                "knight_type": case.get("knight_type"),
+                "actual": actual,
+                "ok": ok,
+                "errors": errs,
+            }
+        )
 
-            print(
-                f"[{'PASS' if ok else 'FAIL'}] {path.stem}::{case['id']} — {case.get('source', '')}"
-            )
-            if not ok:
-                if desc := case.get("desc"):
-                    print(f"       desc: {desc}")
-                for e in errs:
-                    print(f"       {e}")
-
-            report_items.append(
-                {
-                    "id": case["id"],
-                    "file": path.stem,
-                    "suite": path.parent.name if path.parent != CASES_DIR else "",
-                    "mode": mode,
-                    "tags": sorted(tags),
-                    "game": case.get("game"),
-                    "ply": case.get("ply"),
-                    "fen": case.get("fen"),
-                    "moves": case.get("moves", ""),
-                    "detector": case.get("detector", ""),
-                    "source": case.get("source", ""),
-                    "desc": case.get("desc", ""),
-                    "expect": case.get("expect", []),
-                    "forbid": case.get("forbid", []),
-                    "bishop_type": case.get("bishop_type"),
-                    "knight_type": case.get("knight_type"),
-                    "actual": actual,
-                    "ok": ok,
-                    "errors": errs,
-                }
-            )
-
-    print("\n--- Summary ---")
-    tot_ok = sum(v[0] for v in stats.values())
-    tot_all = sum(v[1] for v in stats.values())
-    for name, (ok_n, all_n) in sorted(stats.items()):
-        print(f"  {name:16s} {ok_n}/{all_n} ({ok_n / all_n * 100:.0f}%)")
-    pct = (tot_ok / tot_all * 100) if tot_all else 0.0
-    print(f"  {'TOTAL':16s} {tot_ok}/{tot_all} ({pct:.1f}%)")
+    _print_benchmark_results(evaluated_rows, pal)
 
     if not args.no_save_report:
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         REPORT_PATH.write_text(
             json.dumps({"items": report_items, "games": mem_cache}, indent=2), encoding="utf-8"
         )
-        print(f"\nReport saved -> {REPORT_PATH}")
+        print(f"\n{pal.dim(f'Report saved -> {REPORT_PATH}')}")
 
 
 if __name__ == "__main__":

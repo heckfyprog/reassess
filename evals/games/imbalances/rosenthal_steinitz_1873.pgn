@@ -1,0 +1,11 @@
+[Event "Vienna"]
+[Site "Vienna"]
+[Date "1873"]
+[Round "?"]
+[White "Rosenthal, Samuel"]
+[Black "Steinitz, Wilhelm"]
+[Result "0-1"]
+[FEN "r1br2k1/ppp2pbp/6p1/8/2qN1P2/2P1B3/PP3QPP/R4RK1 b - - 0 1"]
+[SetUp "1"]
+
+1... c5 2. Nf3 b6 3. Ne5 Qe6 4. Qf3 Ba6 5. Rfe1 f6 6. Ng4 h5 7. Nf2 Qf7 8. f5 g5 9. Rad1 Bb7 10. Qg3 Rd5 11. Rxd5 Qxd5 12. Rd1 Qxf5 13. Qc7 Bd5 14. b3 Re8 15. c4 Bf7 16. Bc1 Re2 17. Rf1 Qc2 18. Qg3 Qxa2 0-1
