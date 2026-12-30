@@ -44,7 +44,7 @@ In the web app, `POST /api/parse` returns the game's FEN sequence first. The bro
   * `models.py` — `ImbalanceNote`, `StrategyLayer`.
 * `commentary/` — human-readable comments (`models.py`: `MoveComment`); not wired into the pipeline yet.
 * `pipeline.py` — `analyze_game()`: runs all layers (or uses `precomputed_sf`), computes `practical_loss`, classifies moves, and passes `best_pv` and inaccuracy/mistake/blunder plies to the tactics layer for refutation notes. Defines `PlyAnalysis` and `GameAnalysis`.
-* `contracts.py` — output contract: `serialize_game_analysis` (`SCHEMA_VERSION`), eval/clock formatting, UCI→SAN helpers. Re-exported from the package root and shared by `cli.py` (JSON output), `web/`, and `evals/`.
+* `contracts.py` — output contract: `serialize_game_analysis` (`SCHEMA_VERSION`), eval/clock formatting, UCI→SAN helpers. Re-exported from the package root and shared by `cli.py` (JSON output), `web/`, and the separate `reassess-evals` repo.
 * `cli.py` — command-line interface supporting text and JSON output.
 * `web/` — FastAPI server (`app.py`, `config.py`), `presenter.py` (re-exports `contracts.py`), vanilla ES module browser UI in `static/` (`index.html`, `js/` including `stockfish.js` and `eval-chart.js`, `css/`, `pieces/`, `vendor/stockfish/`), and an optional dev inspector in `dev/` (`/dev`, enabled via `REASSESS_DEV=1`).
 
@@ -52,5 +52,5 @@ In the web app, `POST /api/parse` returns the game's FEN sequence first. The bro
 
 * **No cross-layer coupling:** `engines`, `tactics` and `strategy` don't import each other; only `pipeline.py` combines them (tactics receives `best_pv` and `bad_plies` as plain data).
 * **Testability:** unit tests mock `engines/stockfish.py` and `engines/maia.py`, so CI runs without engine binaries or PyTorch.
-* **Single output contract:** `contracts.py` defines the versioned JSON schema shared by `cli.py` (JSON output), `web/`, and `evals/`.
+* **Single output contract:** `contracts.py` defines the versioned JSON schema shared by `cli.py` (JSON output), `web/`, and the separate `reassess-evals` repo.
 * **Web app & engine isolation:** the web UI is a thin layer over the core; keeping Stockfish isolated allows browser WASM evaluation to feed `precomputed_sf` into `pipeline.py` while reusing Maia, tactics and strategy on the backend (with server-side Stockfish as fallback).

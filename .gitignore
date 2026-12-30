@@ -11,5 +11,3 @@ wheels/
 .env
 data/
 .idea/
-evals/data/
-evals/cache/last_report.json
