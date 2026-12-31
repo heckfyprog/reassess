@@ -5,6 +5,15 @@ from reassess.tactics.material import analyze_material
 from reassess.tactics.models import TacticalImpact, TacticalNote
 from reassess.tactics.motifs import analyze_motifs
 
+_MIRRORED_MATERIAL_CODES: dict[str, str] = {
+    "material_gain": "material_lost",
+    "material_lost": "material_gain",
+    "exchange_won": "exchange_lost",
+    "exchange_lost": "exchange_won",
+    "unequal_trade_won": "unequal_trade_lost",
+    "unequal_trade_lost": "unequal_trade_won",
+}
+
 
 def _flip_impact(impact: TacticalImpact) -> TacticalImpact:
     if impact == TacticalImpact.POSITIVE:
@@ -12,6 +21,20 @@ def _flip_impact(impact: TacticalImpact) -> TacticalImpact:
     if impact == TacticalImpact.NEGATIVE:
         return TacticalImpact.POSITIVE
     return TacticalImpact.NEUTRAL
+
+
+def _invert_material_perspective(note: TacticalNote) -> TacticalNote:
+    details = dict(note.details) if note.details is not None else None
+    if details is not None:
+        delta = details.get("delta")
+        if isinstance(delta, int) and not isinstance(delta, bool):
+            details["delta"] = -delta
+    return TacticalNote(
+        category=note.category,
+        code=_MIRRORED_MATERIAL_CODES.get(note.code, note.code),
+        impact=_flip_impact(note.impact),
+        details=details,
+    )
 
 
 def detect_refutation_notes(
@@ -43,8 +66,12 @@ def detect_refutation_notes(
             break
         board_end.push(move)
 
+    material_notes = analyze_material(board_start, board_end)
+    if is_recapture:
+        material_notes = [_invert_material_perspective(note) for note in material_notes]
+
     raw_notes = [
-        *analyze_material(board_start, board_end),
+        *material_notes,
         *analyze_motifs(board_after_ply, first_reply),
     ]
     return tuple(

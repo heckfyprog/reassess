@@ -97,7 +97,7 @@ class TestDetectRefutationNotes:
         )
 
     def test_recapture_evaluates_net_material_from_before_ply(self) -> None:
-        # White plays Rxe5? (rook for pawn), Black recaptures Nxe5 -> net -4 from before ply
+        # White plays Rxe5?? (rook for pawn), Black recaptures Nxe5 -> net -4 (opponent wins +4)
         fen = "4k3/8/2n5/4p3/8/8/8/4R1K1 w - - 0 1"
         record = parse_pgn(f'[FEN "{fen}"]\n\n1. Rxe5 *\n')
 
@@ -105,8 +105,29 @@ class TestDetectRefutationNotes:
 
         mat = [n for n in notes if n.category == TacticalCategory.MATERIAL]
         assert len(mat) == 1
-        assert mat[0].code == "allows_unequal_trade_lost"
-        assert mat[0].details == {"delta": -4}
+        assert mat[0].code == "allows_unequal_trade_won"
+        assert mat[0].impact == TacticalImpact.NEGATIVE
+        assert mat[0].details == {"delta": 4}
+
+        # White plays Qxc2?? (queen for pawn), Black recaptures Rxc2 -> net -8 (opponent wins +8)
+        q_fen = "4k3/8/8/8/8/8/r1p5/1Q2K3 w - - 0 1"
+        q_record = parse_pgn(f'[FEN "{q_fen}"]\n\n1. Qxc2 *\n')
+        q_notes = detect_refutation_notes(q_record.plies[0], ("a2c2",))
+        q_mat = [n for n in q_notes if n.category == TacticalCategory.MATERIAL]
+        assert len(q_mat) == 1
+        assert q_mat[0].code == "allows_unequal_trade_won"
+        assert q_mat[0].impact == TacticalImpact.NEGATIVE
+        assert q_mat[0].details == {"delta": 8}
+
+        # White plays Rxe5?? (rook for knight), Black recaptures dxe5 -> allows_exchange_won
+        ex_fen = "4k3/8/3p4/4n3/8/8/8/4R1K1 w - - 0 1"
+        ex_record = parse_pgn(f'[FEN "{ex_fen}"]\n\n1. Rxe5 *\n')
+        ex_notes = detect_refutation_notes(ex_record.plies[0], ("d6e5",))
+        ex_mat = [n for n in ex_notes if n.category == TacticalCategory.MATERIAL]
+        assert len(ex_mat) == 1
+        assert ex_mat[0].code == "allows_exchange_won"
+        assert ex_mat[0].impact == TacticalImpact.NEGATIVE
+        assert ex_mat[0].details == {"delta": 2}
 
 
 class TestAnalyzeTacticsFixes:
