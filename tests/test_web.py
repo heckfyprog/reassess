@@ -49,6 +49,51 @@ def test_health_endpoint() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_parse_endpoint_valid_and_invalid_pgn() -> None:
+    resp = client.post("/api/parse", json={"pgn": '[White "A"]\n[Black "B"]\n\n1. e4 e5 *'})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["headers"]["white"] == "A"
+    assert len(data["plies"]) == 2
+    assert len(data["fens"]) == 3
+    assert data["fens"][0] == chess.STARTING_FEN
+    assert data["plies"][0]["san"] == "e4"
+    assert data["plies"][1]["uci"] == "e7e5"
+
+    assert client.post("/api/parse", json={"pgn": "   "}).status_code == 400
+    assert client.post("/api/parse", json={"pgn": '[Event "Empty"]\n*'}).status_code == 400
+
+
+def test_analyze_with_client_evals_and_length_mismatch() -> None:
+    pgn = "1. e4 e5 *"
+    bad_resp = client.post(
+        "/api/analyze",
+        json={"pgn": pgn, "client_evals": [{"eval_cp": 0}]},
+    )
+    assert bad_resp.status_code == 400
+    assert "Expected 3 position evals" in bad_resp.json()["detail"]
+
+    client_evals = [
+        {"eval_cp": 20, "best_pv": ["e2e4"]},
+        {"eval_cp": 15, "best_pv": ["e7e5"]},
+        {"eval_cp": 10, "best_pv": ["g1f3"]},
+    ]
+    with patch("reassess.web.app.analyze_game") as mock_analyze:
+        record = to_record_game(import_game_from_pgn_text(pgn))
+        mock_analyze.return_value = GameAnalysis(
+            mainline=record,
+            ply_analyses=(),
+            white_accuracy=0.0,
+            black_accuracy=0.0,
+        )
+        ok_resp = client.post("/api/analyze", json={"pgn": pgn, "client_evals": client_evals})
+
+    assert ok_resp.status_code == 200
+    precomputed = mock_analyze.call_args.kwargs["precomputed_sf"]
+    assert precomputed is not None
+    assert len(precomputed) == 2
+
+
 def test_analyze_invalid_pgn_returns_400() -> None:
     response = client.post("/api/analyze", json={"pgn": "   ", "depth": 10})
     assert response.status_code == 400

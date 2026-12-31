@@ -199,6 +199,15 @@ class TestOutpostAndSafety:
         c = ctx("4k3/8/8/4N3/8/8/8/4K3 w - - 0 1")
         assert not c.is_outpost_square(chess.E5, chess.WHITE)
 
+    def test_piece_supported_outpost_allowed_on_inner_files_only(self) -> None:
+        # Rook on e1 safely supports e5 (inner file, no enemy pawns can challenge) -> outpost
+        inner = ctx("4k3/8/8/4N3/8/8/8/4R1K1 w - - 0 1")
+        assert inner.is_outpost_square(chess.E5, chess.WHITE)
+
+        # Edge file a5 supported only by rook on a1 -> not an outpost
+        edge = ctx("4k3/8/8/N7/8/8/8/R3K3 w - - 0 1")
+        assert not edge.is_outpost_square(chess.A5, chess.WHITE)
+
     def test_not_outpost_on_own_back_ranks(self) -> None:
         # c3 supported by pawn b2, but relative rank 2 is too low
         c = ctx("4k3/8/8/8/8/2N5/1P6/4K3 w - - 0 1")

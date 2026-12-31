@@ -3,9 +3,11 @@ import chess.engine
 import pytest
 
 from reassess.engines import stockfish
+from reassess.engines.models import PositionEval
 from reassess.engines.stockfish import (
     MATE_SCORE,
     analyze_stockfish,
+    build_stockfish_layer,
     calc_losses,
     cp_to_win_percent,
 )
@@ -150,3 +152,75 @@ class TestAnalyzeStockfish:
         assert len(layers) == 1
         assert layers[0].best_pv == ("e7e5", "g1f3")
         assert layers[0].refuting_moves == ()
+
+
+class TestBuildStockfishLayer:
+    def test_empty_game_and_length_mismatch(self) -> None:
+        empty = GameRecord(headers=GameHeaders(), plies=())
+        assert build_stockfish_layer(empty, []) == ()
+
+        record = parse_pgn("1. e4 e5 *\n")
+        with pytest.raises(ValueError, match="Expected 3 position evals, got 2"):
+            build_stockfish_layer(record, [PositionEval(0), PositionEval(0)])
+
+    def test_playing_engine_best_move_zeroes_loss(self) -> None:
+        record = parse_pgn("1. e4 *\n")
+        evals = [
+            PositionEval(eval_cp=100, best_pv=("e2e4", "e7e5")),
+            PositionEval(eval_cp=-50, best_pv=("e7e5",)),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+
+        assert len(layers) == 1
+        assert layers[0].cp_loss == 0
+        assert layers[0].win_loss == 0.0
+        assert layers[0].best_pv == ()
+        assert layers[0].best_move is None
+
+    def test_sanitizes_pv_refuting_and_best_move_on_inaccuracy(self) -> None:
+        record = parse_pgn("1. f3 *\n")
+        evals = [
+            PositionEval(eval_cp=20, best_pv=("e2e4", "e7e5")),
+            PositionEval(
+                eval_cp=-200,
+                best_pv=("e7e5", "illegal", "g1f3"),
+                refuting_moves=("e7e5", "bad", "e7e5", "d7d5"),
+            ),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+
+        assert len(layers) == 1
+        layer = layers[0]
+        assert layer.win_loss > 0.0
+        assert layer.best_move == "e2e4"
+        assert layer.best_pv == ("e7e5",)
+        assert layer.refuting_moves == ("e7e5", "d7d5")
+
+    def test_refuting_falls_back_to_best_pv_first_move(self) -> None:
+        record = parse_pgn("1. f3 *\n")
+        evals = [
+            PositionEval(eval_cp=20, best_pv=("e2e4",)),
+            PositionEval(eval_cp=-200, best_pv=("e7e5", "g2g4"), refuting_moves=()),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+
+        assert layers[0].refuting_moves == ("e7e5",)
+
+    def test_terminal_checkmate_and_stalemate_override_eval_after(self) -> None:
+        # Fool's mate: 1. f3 e5 2. g4 Qh4#
+        mate_record = parse_pgn("1. f3 e5 2. g4 Qh4# *\n")
+        mate_evals = [PositionEval(0) for _ in range(5)]
+        mate_layers = build_stockfish_layer(mate_record, mate_evals)
+        assert mate_layers[-1].eval_after == -MATE_SCORE
+
+        # Stalemate: 1. Qg6 (black king h8 stalemated)
+        stale_fen = "7k/5K2/8/8/8/8/8/6Q1 w - - 0 1"
+        stale_record = parse_pgn(f'[FEN "{stale_fen}"]\n\n1. Qg6 *\n')
+        stale_layers = build_stockfish_layer(
+            stale_record,
+            [PositionEval(900), PositionEval(900)],
+        )
+        assert stale_layers[0].eval_after == 0

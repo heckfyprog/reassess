@@ -1,6 +1,10 @@
 import chess
+import pytest
 
+from reassess import pipeline
+from reassess.engines.models import MoveClass, StockfishLayer
 from reassess.games import GameHeaders, GameRecord, parse_pgn
+from reassess.pipeline import analyze_game
 from reassess.tactics.analyzer import analyze_tactics, get_board_after
 from reassess.tactics.models import TacticalCategory, TacticalImpact
 
@@ -72,3 +76,44 @@ class TestImbalancePipeline:
         assert len(first_material) == 1
         assert first_material[0].code == "material_gain"
         assert first_material[0].details == {"piece": "pawn", "delta": 1}
+
+
+class TestAnalyzeGame:
+    def test_precomputed_sf_skips_stockfish_and_wires_bad_plies(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # 1. Re5?? hangs the rook to 1... Nxe5
+        fen = "4k3/8/2n5/8/8/8/8/4R1K1 w - - 0 1"
+        record = parse_pgn(f'[FEN "{fen}"]\n\n1. Re5 *\n')
+
+        def fail_sf(*_args: object, **_kwargs: object) -> None:
+            raise AssertionError("analyze_stockfish should not be called when precomputed_sf given")
+
+        def missing_maia(*_args: object, **_kwargs: object) -> None:
+            raise ImportError("maia3 not installed")
+
+        monkeypatch.setattr(pipeline, "analyze_stockfish", fail_sf)
+        monkeypatch.setattr(pipeline, "analyze_maia", missing_maia)
+
+        precomputed = (
+            StockfishLayer(
+                ply_number=1,
+                eval_before=0,
+                eval_after=-400,
+                cp_loss=400,
+                win_loss=30.0,
+                refuting_moves=("c6e5",),
+                best_pv=("c6e5",),
+                best_move="e1e2",
+            ),
+        )
+
+        result = analyze_game(record, precomputed_sf=precomputed)
+
+        assert len(result.ply_analyses) == 1
+        pa = result.ply_analyses[0]
+        assert pa.engine == precomputed[0]
+        assert pa.human is None
+        assert pa.classification == MoveClass.BLUNDER
+        assert pa.tactics is not None
+        assert any(n.code == "allows_material_gain" for n in pa.tactics.refutation_notes)
