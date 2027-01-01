@@ -51,10 +51,23 @@ export const I18N = {
         statusAnalyzingServer: "Analyzing tactics & strategy...",
         statusAnalyzing: "Analyzing game (Stockfish + Maia + imbalances)...",
         summaryAccuracy: "Accuracy",
+        summaryBook: "Book",
         summaryInaccuracies: "Inaccuracies",
         summaryMistakes: "Mistakes",
         summaryBlunders: "Blunders",
         summaryAcpl: "ACPL",
+        classBook: "Book",
+        classForced: "Forced",
+        classGood: "Good",
+        classInaccuracy: "Inaccuracy",
+        classMistake: "Mistake",
+        classBlunder: "Blunder",
+        badgeBrilliant: "Brilliant",
+        badgeGreat: "Great",
+        badgeTactical: "Tactical",
+        badgePositional: "Positional",
+        badgeResource: "Resource",
+        badgeMiss: "Miss",
         errServer: "Server error",
         errFailed: "Failed to run analysis.",
     },
@@ -69,9 +82,76 @@ export const FILES = "abcdefgh";
 
 export const BAD_CLASSES = new Set(["inaccuracy", "mistake", "blunder"]);
 
+export const MOVE_CLASS_META = {
+    book: { glyph: "📖", cls: "book", labelKey: "classBook", priority: 10 },
+    forced: { glyph: "", cls: "forced", labelKey: "classForced", priority: 0 },
+    good: { glyph: "", cls: "good", labelKey: "classGood", priority: 0 },
+    inaccuracy: { glyph: "?!", cls: "inaccuracy", labelKey: "classInaccuracy", priority: 20 },
+    mistake: { glyph: "?", cls: "mistake", labelKey: "classMistake", priority: 30 },
+    blunder: { glyph: "??", cls: "blunder", labelKey: "classBlunder", priority: 40 },
+};
+
 export const MOVE_GLYPHS = {
-    great: "!",
+    book: "📖",
+    forced: "",
+    good: "",
     inaccuracy: "?!",
     mistake: "?",
     blunder: "??",
 };
+
+export const BADGE_META = {
+    brilliant: { key: "brilliant", glyph: "!!", cls: "badge-brilliant", labelKey: "badgeBrilliant", priority: 70, primary: true },
+    great: { key: "great", glyph: "!", cls: "badge-great", labelKey: "badgeGreat", priority: 60, primary: true },
+    miss: { key: "miss", glyph: "✕", cls: "badge-miss", labelKey: "badgeMiss", priority: 50, primary: true },
+    tactical: { key: "tactical", glyph: "⚡", cls: "badge-tactical", labelKey: "badgeTactical", priority: 30, primary: false },
+    positional: { key: "positional", glyph: "◈", cls: "badge-positional", labelKey: "badgePositional", priority: 20, primary: false },
+    resource: { key: "resource", glyph: "🛡", cls: "badge-resource", labelKey: "badgeResource", priority: 10, primary: false },
+};
+
+export function resolveMoveVisual(ply) {
+    if (!ply) {
+        return { primary: null, badges: [] };
+    }
+
+    const rawBadges = Array.isArray(ply.badges) ? ply.badges : [];
+    const seen = new Set();
+    const badges = [];
+    for (const key of rawBadges) {
+        if (seen.has(key)) continue;
+        const meta = BADGE_META[key];
+        if (!meta) continue;
+        seen.add(key);
+        badges.push(meta);
+    }
+    badges.sort((a, b) => b.priority - a.priority);
+
+    const cls = ply.classification || "";
+    const clsMeta = MOVE_CLASS_META[cls] || null;
+
+    let primary = null;
+    for (const b of badges) {
+        if (b.primary) {
+            primary = {
+                kind: "badge",
+                key: b.key,
+                glyph: b.glyph,
+                cls: b.cls,
+                labelKey: b.labelKey,
+            };
+            break;
+        }
+    }
+
+    if (!primary && clsMeta && clsMeta.glyph) {
+        primary = {
+            kind: "classification",
+            key: cls,
+            glyph: clsMeta.glyph,
+            cls: clsMeta.cls,
+            labelKey: clsMeta.labelKey,
+        };
+    }
+
+    return { primary, badges };
+}

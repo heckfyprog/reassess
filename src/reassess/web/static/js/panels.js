@@ -1,4 +1,4 @@
-import {START_FEN, BAD_CLASSES, MOVE_GLYPHS} from "./config.js";
+import {START_FEN, BAD_CLASSES, MOVE_CLASS_META, BADGE_META, resolveMoveVisual} from "./config.js";
 import {state, el, t} from "./state.js";
 import {renderBoard} from "./board.js";
 
@@ -138,9 +138,22 @@ export function renderPlayerBars() {
 
 function createMoveItem(ply, index, onSelectPly) {
     const li = document.createElement("li");
-    const glyph = MOVE_GLYPHS[ply.classification] || "";
-    li.textContent = `${ply.san}${glyph}`;
-    li.className = ply.classification;
+    const {primary, badges} = resolveMoveVisual(ply);
+    li.className = primary ? primary.cls : (ply.classification || "");
+    li.appendChild(document.createTextNode(ply.san));
+
+    if (primary && primary.glyph) {
+        const glyphSpan = document.createElement("span");
+        glyphSpan.className = primary.key === "book" ? "move-glyph is-book" : "move-glyph";
+        glyphSpan.textContent = primary.glyph;
+        li.appendChild(glyphSpan);
+    } else if (badges.length > 0) {
+        const dot = document.createElement("span");
+        dot.className = `move-badge-dot ${badges[0].cls}`;
+        dot.setAttribute("aria-hidden", "true");
+        li.appendChild(dot);
+    }
+
     if (index === state.plyIndex) {
         li.classList.add("active");
     }
@@ -206,13 +219,13 @@ export function renderCurrentPly(animInfo = null) {
     }
 
     const ply = plies[state.plyIndex];
-    const badgeClass = BAD_CLASSES.has(ply.classification) ? ply.classification : null;
+    const isError = BAD_CLASSES.has(ply.classification);
     const arrowUci =
-        badgeClass && ply.best_pv_uci && ply.best_pv_uci.length > 0
+        isError && ply.best_pv_uci && ply.best_pv_uci.length > 0
             ? ply.best_pv_uci[0]
             : null;
 
-    renderBoard(ply.fen_after, ply.uci, animInfo, arrowUci, badgeClass);
+    renderBoard(ply.fen_after, ply.uci, animInfo, arrowUci, ply);
     el.evalText.textContent = ply.eval_text;
     el.evalBar.style.height = `${Math.max(2, Math.min(98, ply.win_percent))}%`;
 
@@ -220,13 +233,34 @@ export function renderCurrentPly(animInfo = null) {
     if (ply.classification === "normal") {
         el.info.textContent = t("infoStart");
     } else {
+        const {badges} = resolveMoveVisual(ply);
+        const clsMeta = MOVE_CLASS_META[ply.classification];
+        const clsLabel = clsMeta ? t(clsMeta.labelKey) : ply.classification;
+
+        const head = document.createElement("div");
+        head.className = "info-head";
+
         const verdict = document.createElement("div");
         verdict.className = `info-verdict ${ply.classification}`;
         verdict.textContent =
-            BAD_CLASSES.has(ply.classification) && ply.best_move
-                ? `${ply.classification} (${ply.best_move})`
-                : ply.classification;
-        el.info.appendChild(verdict);
+            isError && ply.best_move
+                ? `${clsLabel} (${ply.best_move})`
+                : clsLabel;
+        head.appendChild(verdict);
+
+        if (badges.length > 0) {
+            const badgesRow = document.createElement("div");
+            badgesRow.className = "info-badges";
+            for (const b of badges) {
+                const chip = document.createElement("span");
+                chip.className = `badge-chip ${b.cls}`;
+                chip.textContent = t(b.labelKey);
+                badgesRow.appendChild(chip);
+            }
+            head.appendChild(badgesRow);
+        }
+
+        el.info.appendChild(head);
 
         if (ply.comment) {
             const body = document.createElement("div");
@@ -243,24 +277,45 @@ export function renderCurrentPly(animInfo = null) {
     }
 }
 
+const SUMMARY_ALWAYS_BADGES = ["tactical", "positional", "resource", "miss"];
+const SUMMARY_BONUS_BADGES = ["brilliant", "great"];
+
 function computeSideStats(plies, isWhite) {
+    let book = 0;
     let inaccuracies = 0;
     let mistakes = 0;
     let blunders = 0;
     let cpLossSum = 0;
     let count = 0;
+    const badges = {
+        brilliant: 0,
+        great: 0,
+        tactical: 0,
+        positional: 0,
+        resource: 0,
+        miss: 0,
+    };
 
     for (const p of plies) {
         if (p.is_white !== isWhite) continue;
         count += 1;
-        if (p.classification === "inaccuracy") inaccuracies += 1;
+        if (p.classification === "book") book += 1;
+        else if (p.classification === "inaccuracy") inaccuracies += 1;
         else if (p.classification === "mistake") mistakes += 1;
         else if (p.classification === "blunder") blunders += 1;
         cpLossSum += Math.min(typeof p.cp_loss === "number" ? p.cp_loss : 0, 1000);
+
+        if (Array.isArray(p.badges)) {
+            for (const b of p.badges) {
+                if (Object.hasOwn(badges, b)) {
+                    badges[b] += 1;
+                }
+            }
+        }
     }
 
     const acpl = count > 0 ? Math.round(cpLossSum / count) : 0;
-    return {inaccuracies, mistakes, blunders, acpl};
+    return {book, inaccuracies, mistakes, blunders, acpl, badges};
 }
 
 function createSummarySide(color, name, accuracy, stats) {
@@ -282,21 +337,29 @@ function createSummarySide(color, name, accuracy, stats) {
     nameSpan.textContent = name;
     identity.appendChild(nameSpan);
 
+    const headMetrics = document.createElement("div");
+    headMetrics.className = "summary-head-metrics";
+
     const accSpan = document.createElement("span");
     accSpan.className = "summary-acc";
     accSpan.textContent = `${accuracy}%`;
 
-    head.append(identity, accSpan);
+    const acplSpan = document.createElement("span");
+    acplSpan.className = "summary-acpl";
+    acplSpan.textContent = `${stats.acpl} ${t("summaryAcpl")}`;
+
+    headMetrics.append(accSpan, acplSpan);
+    head.append(identity, headMetrics);
     card.appendChild(head);
 
     const metrics = document.createElement("div");
     metrics.className = "summary-metrics";
 
     const items = [
+        {label: t("summaryBook"), value: stats.book, cls: "book"},
         {label: t("summaryInaccuracies"), value: stats.inaccuracies, cls: "inaccuracy"},
         {label: t("summaryMistakes"), value: stats.mistakes, cls: "mistake"},
         {label: t("summaryBlunders"), value: stats.blunders, cls: "blunder"},
-        {label: t("summaryAcpl"), value: stats.acpl, cls: "acpl"},
     ];
 
     for (const item of items) {
@@ -316,6 +379,38 @@ function createSummarySide(color, name, accuracy, stats) {
     }
 
     card.appendChild(metrics);
+
+    const totalBadges = Object.values(stats.badges).reduce((sum, n) => sum + n, 0);
+    if (totalBadges > 0) {
+        const badgeRow = document.createElement("div");
+        badgeRow.className = "summary-badges";
+
+        const keys = [
+            ...SUMMARY_BONUS_BADGES.filter((k) => stats.badges[k] > 0),
+            ...SUMMARY_ALWAYS_BADGES,
+        ];
+
+        for (const key of keys) {
+            const meta = BADGE_META[key];
+            if (!meta) continue;
+            const val = stats.badges[key];
+
+            const pill = document.createElement("span");
+            pill.className = `summary-badge-pill ${meta.cls}${val === 0 ? " is-zero" : ""}`;
+
+            const lbl = document.createElement("span");
+            lbl.textContent = t(meta.labelKey);
+
+            const num = document.createElement("strong");
+            num.textContent = String(val);
+
+            pill.append(lbl, num);
+            badgeRow.appendChild(pill);
+        }
+
+        card.appendChild(badgeRow);
+    }
+
     return card;
 }
 

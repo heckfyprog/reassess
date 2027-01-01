@@ -253,6 +253,7 @@ export function startApp(hooks = {}) {
           ...p,
           move_number: Math.floor((p.ply_number + 1) / 2),
           classification: "normal",
+          badges: [],
           eval_text: "0.0",
           win_percent: 50,
           cp_loss: 0,

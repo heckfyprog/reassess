@@ -1,3 +1,6 @@
+import { BAD_CLASSES, MOVE_CLASS_META, resolveMoveVisual } from "./config.js";
+import { t } from "./state.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VB_W = 600;
 const VB_H = 120;
@@ -7,7 +10,6 @@ const PLOT_W = VB_W - PAD_X * 2;
 const PLOT_H = VB_H - PAD_Y * 2;
 const MID_Y = PAD_Y + PLOT_H / 2;
 const MATE_SCORE = 10000;
-const ERROR_CLASSES = new Set(["inaccuracy", "mistake", "blunder"]);
 
 let chartState = null;
 
@@ -159,17 +161,43 @@ function updateTooltip(chartIdx, clientX) {
   }
   tooltip.appendChild(moveLabel);
 
+  const appendSep = () => {
+    const sep = document.createElement("span");
+    sep.className = "eval-tt-sep";
+    sep.textContent = "·";
+    tooltip.appendChild(sep);
+  };
+
+  appendSep();
+
   const evalSpan = document.createElement("span");
   evalSpan.className = "eval-tt-score";
   evalSpan.textContent = ply && ply.eval_text ? ply.eval_text : formatEvalText(evals[chartIdx]);
   tooltip.appendChild(evalSpan);
 
-  if (ply && ply.classification && ply.classification !== "normal" && ply.classification !== "good") {
-    const metaSpan = document.createElement("span");
-    metaSpan.className = `eval-tt-class ${ply.classification}`;
-    const lossPart = typeof ply.cp_loss === "number" && ply.cp_loss > 0 ? ` (${ply.cp_loss} cp)` : "";
-    metaSpan.textContent = `${ply.classification}${lossPart}`;
-    tooltip.appendChild(metaSpan);
+  if (ply) {
+    const cls = ply.classification || "";
+    const clsMeta = MOVE_CLASS_META[cls];
+    if (clsMeta && (cls === "book" || BAD_CLASSES.has(cls))) {
+      appendSep();
+      const metaSpan = document.createElement("span");
+      metaSpan.className = `eval-tt-class ${clsMeta.cls}`;
+      const lossPart =
+        BAD_CLASSES.has(cls) && typeof ply.cp_loss === "number" && ply.cp_loss > 0
+          ? ` (${ply.cp_loss} cp)`
+          : "";
+      metaSpan.textContent = `${t(clsMeta.labelKey)}${lossPart}`;
+      tooltip.appendChild(metaSpan);
+    }
+
+    const { badges } = resolveMoveVisual(ply);
+    for (const b of badges) {
+      appendSep();
+      const badgeSpan = document.createElement("span");
+      badgeSpan.className = `eval-tt-badge ${b.cls}`;
+      badgeSpan.textContent = t(b.labelKey);
+      tooltip.appendChild(badgeSpan);
+    }
   }
 
   tooltip.hidden = false;
@@ -383,10 +411,16 @@ export function setAnalysisData(plies) {
 
   for (let i = 0; i < plies.length; i++) {
     const ply = plies[i];
-    if (!ply || !ERROR_CLASSES.has(ply.classification)) continue;
+    if (!ply || !BAD_CLASSES.has(ply.classification)) continue;
     const chartIdx = i + 1;
     const evalVal = typeof ply.eval_after === "number" ? ply.eval_after : chartState.evals[chartIdx];
     if (evalVal === undefined) continue;
+
+    const { primary } = resolveMoveVisual(ply);
+    const markerCls =
+      primary && primary.key === "miss"
+        ? `eval-marker ${ply.classification} badge-miss`
+        : `eval-marker ${ply.classification}`;
 
     const cx = xForIndex(chartIdx, totalPlies);
     const cy = cpToY(evalVal);
@@ -394,7 +428,7 @@ export function setAnalysisData(plies) {
       cx: cx.toFixed(2),
       cy: cy.toFixed(2),
       r: 3.2,
-      class: `eval-marker ${ply.classification}`,
+      class: markerCls,
     });
     markersGroup.appendChild(dot);
     markersByIdx.set(chartIdx, dot);

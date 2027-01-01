@@ -401,11 +401,24 @@ function buildStructuredTab(analysis, plyIndex) {
   const verdictSec = document.createElement("div");
   verdictSec.className = "dev-verdict-strip";
 
+  const verdictTags = document.createElement("div");
+  verdictTags.className = "dev-verdict-tags";
+
   const cls = ply.classification || "normal";
   const clsBadge = document.createElement("span");
   clsBadge.className = `dev-cls-badge ${cls}`;
   clsBadge.textContent = cls;
-  verdictSec.appendChild(clsBadge);
+  verdictTags.appendChild(clsBadge);
+
+  const badges = Array.isArray(ply.badges) ? ply.badges : [];
+  for (const b of badges) {
+    const tag = document.createElement("span");
+    tag.className = `dev-badge-tag badge-${b}`;
+    tag.textContent = String(b);
+    verdictTags.appendChild(tag);
+  }
+
+  verdictSec.appendChild(verdictTags);
 
   const metrics = document.createElement("div");
   metrics.className = "dev-verdict-metrics";

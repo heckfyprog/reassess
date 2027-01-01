@@ -1,4 +1,4 @@
-import {START_FEN, PIECE_CLASS, FILES, BAD_CLASSES, MOVE_GLYPHS} from "./config.js";
+import {START_FEN, PIECE_CLASS, FILES, resolveMoveVisual} from "./config.js";
 import {state, el} from "./state.js";
 
 function squareToRC(sq) {
@@ -180,10 +180,10 @@ function buildArrowSvg(arrowUci) {
     return svg;
 }
 
-function buildMoveBadge(uci, classification, hasAnim) {
-  if (!uci || !BAD_CLASSES.has(classification)) return null;
-  const glyph = MOVE_GLYPHS[classification];
-  if (!glyph) return null;
+function buildMoveBadge(uci, ply, hasAnim) {
+  if (!uci || !ply) return null;
+  const { primary } = resolveMoveVisual(ply);
+  if (!primary || !primary.glyph) return null;
 
   const mv = uciToMove(uci);
   if (!mv) return null;
@@ -193,8 +193,8 @@ function buildMoveBadge(uci, classification, hasAnim) {
   const yPct = vr === 0 ? 2.75 : vr * 12.5 + 0.4;
 
   const badge = document.createElement("span");
-  badge.className = `move-badge ${classification}`;
-  badge.textContent = glyph;
+  badge.className = `move-badge ${primary.cls}`;
+  badge.textContent = primary.glyph;
   badge.setAttribute("aria-hidden", "true");
   badge.style.left = `${xPct}%`;
   badge.style.top = `${yPct}%`;
@@ -204,7 +204,7 @@ function buildMoveBadge(uci, classification, hasAnim) {
   return badge;
 }
 
-export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = null, badgeClass = null) {
+export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = null, ply = null) {
     renderOutsideCoords();
 
     const boardPart = (fen || START_FEN).split(" ")[0];
@@ -257,7 +257,7 @@ export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = nul
         frag.appendChild(arrowSvg);
     }
 
-    const badgeEl = buildMoveBadge(lastUci, badgeClass, animatedPieces.length > 0);
+    const badgeEl = buildMoveBadge(lastUci, ply, animatedPieces.length > 0);
     if (badgeEl) {
         frag.appendChild(badgeEl);
     }

@@ -1,5 +1,5 @@
-import { startApp } from "/static/js/app.js?v=12";
-import { initDevPanel, setDevClientEvals, renderDevPanel } from "./dev-panel.js?v=1";
+import { startApp } from "/static/js/app.js?v=13";
+import { initDevPanel, setDevClientEvals, renderDevPanel } from "./dev-panel.js?v=2";
 
 const TACTICAL_CATEGORIES = new Set(["material", "motif", "threat"]);
 

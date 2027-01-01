@@ -203,11 +203,19 @@ main > * {
 
 .dev-verdict-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
+}
+
+.dev-verdict-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
 }
 
 .dev-cls-badge {
@@ -220,10 +228,46 @@ main > * {
   color: var(--muted);
 }
 
-.dev-cls-badge.great { background: var(--c-great); color: var(--on-accent); }
+.dev-cls-badge.book { background: var(--c-book); color: var(--on-accent); }
 .dev-cls-badge.inaccuracy { background: var(--c-inaccuracy); color: var(--on-accent); }
 .dev-cls-badge.mistake { background: var(--c-mistake); color: var(--on-accent); }
 .dev-cls-badge.blunder { background: var(--c-blunder); color: var(--on-accent); }
+
+.dev-badge-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--alt);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.dev-badge-tag.badge-brilliant {
+  color: var(--c-badge-brilliant);
+  border-color: color-mix(in srgb, var(--c-badge-brilliant) 45%, transparent);
+}
+.dev-badge-tag.badge-great {
+  color: var(--c-badge-great);
+  border-color: color-mix(in srgb, var(--c-badge-great) 45%, transparent);
+}
+.dev-badge-tag.badge-tactical {
+  color: var(--c-badge-tactical);
+  border-color: color-mix(in srgb, var(--c-badge-tactical) 45%, transparent);
+}
+.dev-badge-tag.badge-positional {
+  color: var(--c-badge-positional);
+  border-color: color-mix(in srgb, var(--c-badge-positional) 45%, transparent);
+}
+.dev-badge-tag.badge-resource {
+  color: var(--c-badge-resource);
+  border-color: color-mix(in srgb, var(--c-badge-resource) 45%, transparent);
+}
+.dev-badge-tag.badge-miss {
+  color: var(--c-badge-miss);
+  border-color: color-mix(in srgb, var(--c-badge-miss) 45%, transparent);
+}
 
 .dev-verdict-metrics {
   display: flex;
@@ -459,7 +503,7 @@ main > * {
   background: var(--alt);
 }
 
-.dev-note-impact.positive { color: var(--c-great); }
+.dev-note-impact.positive { color: var(--c-badge-great); }
 .dev-note-impact.negative { color: var(--c-blunder); }
 .dev-note-impact.neutral { color: var(--muted); }
 

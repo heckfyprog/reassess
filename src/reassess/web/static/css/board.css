@@ -258,9 +258,13 @@
   animation: badge-pop 140ms ease-out both;
 }
 
+#board .move-badge.book { background: var(--c-book); font-size: 2.05cqi; }
 #board .move-badge.inaccuracy { background: var(--c-inaccuracy); }
 #board .move-badge.mistake { background: var(--c-mistake); }
 #board .move-badge.blunder { background: var(--c-blunder); }
+#board .move-badge.badge-brilliant { background: var(--c-badge-brilliant); }
+#board .move-badge.badge-great { background: var(--c-badge-great); }
+#board .move-badge.badge-miss { background: var(--c-badge-miss); }
 
 @media (prefers-reduced-motion: reduce) {
   #board .move-badge {
@@ -398,6 +402,7 @@
 .eval-marker.inaccuracy { fill: var(--c-inaccuracy); }
 .eval-marker.mistake { fill: var(--c-mistake); }
 .eval-marker.blunder { fill: var(--c-blunder); }
+.eval-marker.badge-miss { fill: var(--c-badge-miss); }
 
 .eval-tooltip {
   position: absolute;
@@ -431,10 +436,27 @@
   color: var(--text);
 }
 
+.eval-tt-sep {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
 .eval-tt-class {
   font-weight: 600;
 }
 
+.eval-tt-class.book { color: var(--c-book); }
 .eval-tt-class.inaccuracy { color: var(--c-inaccuracy); }
 .eval-tt-class.mistake { color: var(--c-mistake); }
 .eval-tt-class.blunder { color: var(--c-blunder); }
+
+.eval-tt-badge {
+  font-weight: 600;
+}
+
+.eval-tt-badge.badge-brilliant { color: var(--c-badge-brilliant); }
+.eval-tt-badge.badge-great { color: var(--c-badge-great); }
+.eval-tt-badge.badge-tactical { color: var(--c-badge-tactical); }
+.eval-tt-badge.badge-positional { color: var(--c-badge-positional); }
+.eval-tt-badge.badge-resource { color: var(--c-badge-resource); }
+.eval-tt-badge.badge-miss { color: var(--c-badge-miss); }
