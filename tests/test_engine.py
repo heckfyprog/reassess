@@ -102,9 +102,12 @@ class TestAnalyzeGameOrchestrator:
             return sf_layers
 
         def fake_maia(
-            _record: GameRecord, refuting_by_ply: dict[int, tuple[str, ...]] | None = None
+            _record: GameRecord,
+            refuting_by_ply: dict[int, tuple[str, ...]] | None = None,
+            played_prob_plies: set[int] | None = None,
         ) -> tuple[MaiaLayer, ...]:
             assert refuting_by_ply is not None
+            assert played_prob_plies == set()
             captured_refuting.update(refuting_by_ply)
             return maia_layers
 

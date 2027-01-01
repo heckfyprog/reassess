@@ -47,3 +47,5 @@ class MaiaLayer:
     ply_number: int
     opponent_elo: int | None
     refutation_prob: float | None
+    player_elo: int | None = None
+    played_move_prob: float | None = None

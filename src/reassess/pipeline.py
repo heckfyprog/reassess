@@ -47,9 +47,14 @@ def analyze_game(
 ) -> GameAnalysis:
     sf_layer = analyze_stockfish(record, depth=depth) if precomputed_sf is None else precomputed_sf
     refuting_by_ply = {sf.ply_number: sf.refuting_moves for sf in sf_layer if sf.refuting_moves}
+    played_prob_plies = {sf.ply_number for sf in sf_layer if sf.is_sharp and sf.win_loss <= 1.5}
 
     try:
-        maia_layer = analyze_maia(record, refuting_by_ply=refuting_by_ply)
+        maia_layer = analyze_maia(
+            record,
+            refuting_by_ply=refuting_by_ply,
+            played_prob_plies=played_prob_plies,
+        )
     except ImportError:
         maia_layer = ()
 
@@ -116,6 +121,7 @@ def analyze_game(
             classification=classifications[i],
             practical_loss=practical_losses[i],
             sf=sf,
+            maia=maia,
             tactics=tactics,
             strategy=strategy,
             prev_ply=record.plies[i - 1] if i > 0 else None,

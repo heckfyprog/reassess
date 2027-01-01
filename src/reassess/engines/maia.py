@@ -1,4 +1,5 @@
 from collections import deque
+from collections.abc import Collection
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -114,46 +115,53 @@ def predict_move_probs(fens_history: list[str], self_elo: int, opp_elo: int) -> 
 def analyze_maia(
     record: GameRecord,
     refuting_by_ply: dict[int, tuple[str, ...]] | None = None,
+    played_prob_plies: Collection[int] | None = None,
 ) -> tuple[MaiaLayer, ...]:
-
     if not record.plies:
         return ()
 
     refuting_map = refuting_by_ply or {}
+    played_set = set(played_prob_plies) if played_prob_plies else set()
     analysis: list[MaiaLayer] = []
     fen_history: list[str] = [record.plies[0].fen_before]
 
     for ply in record.plies:
-        fen_history.append(ply.fen_after)
-
         opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
         player_elo = record.headers.white_elo if ply.is_white else record.headers.black_elo
-        refuting_ucis = refuting_map.get(ply.number, ())
 
-        if not refuting_ucis:
-            analysis.append(
-                MaiaLayer(
-                    ply_number=ply.number,
-                    opponent_elo=opp_elo,
-                    refutation_prob=None,
-                )
+        played_prob: float | None = None
+        if ply.number in played_set:
+            mover_probs = predict_move_probs(
+                fens_history=fen_history[-8:],
+                self_elo=player_elo or DEFAULT_ELO,
+                opp_elo=opp_elo or DEFAULT_ELO,
             )
-            continue
+            if mover_probs:
+                played_prob = round(mover_probs.get(ply.uci, 0.0), 4)
 
-        probs = predict_move_probs(
-            fens_history=fen_history[-8:],
-            self_elo=opp_elo or DEFAULT_ELO,
-            opp_elo=player_elo or DEFAULT_ELO,
-        )
-        ref_prob = (
-            min(1.0, round(sum(probs.get(uci, 0.0) for uci in refuting_ucis), 4)) if probs else None
-        )
+        fen_history.append(ply.fen_after)
+
+        refuting_ucis = refuting_map.get(ply.number, ())
+        ref_prob: float | None = None
+        if refuting_ucis:
+            probs = predict_move_probs(
+                fens_history=fen_history[-8:],
+                self_elo=opp_elo or DEFAULT_ELO,
+                opp_elo=player_elo or DEFAULT_ELO,
+            )
+            if probs:
+                ref_prob = min(
+                    1.0,
+                    round(sum(probs.get(uci, 0.0) for uci in refuting_ucis), 4),
+                )
 
         analysis.append(
             MaiaLayer(
                 ply_number=ply.number,
                 opponent_elo=opp_elo,
                 refutation_prob=ref_prob,
+                player_elo=player_elo,
+                played_move_prob=played_prob,
             )
         )
 
