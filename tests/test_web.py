@@ -92,6 +92,89 @@ def test_analyze_with_client_evals_and_length_mismatch() -> None:
     precomputed = mock_analyze.call_args.kwargs["precomputed_sf"]
     assert precomputed is not None
     assert len(precomputed) == 2
+    assert precomputed[0].second_eval_before is None
+    assert precomputed[0].pv_gap_win is None
+    assert precomputed[0].is_sharp is False
+
+
+def test_analyze_with_multipv_lines_returns_sharpness_and_refutations() -> None:
+    pgn = "1. e4 e5 2. Qh5 Nc6 *"
+    # Ply 1 (e4): sharp position before White's move (eval1=+300 vs eval2=0 => gap ~25% >= 12%)
+    # Ply 3 (Qh5): drops from +30 to -200, after position has 4 MultiPV lines;
+    #   3 of them punish the mistake (g7g6, d7d6, g8f6) and 1 does not (a7a6).
+    client_evals = [
+        {
+            "eval_cp": 300,
+            "best_pv": ["e2e4", "e7e5"],
+            "lines": [
+                {"eval_cp": 300, "pv": ["e2e4", "e7e5"]},
+                {"eval_cp": 0, "pv": ["d2d4", "d7d5"]},
+                {"eval_cp": -20, "pv": ["c2c4", "e7e5"]},
+            ],
+        },
+        {
+            "eval_cp": 25,
+            "best_pv": ["e7e5", "g1f3"],
+            "lines": [
+                {"eval_cp": 25, "pv": ["e7e5", "g1f3"]},
+                {"eval_cp": 35, "pv": ["c7c5", "g1f3"]},
+                {"eval_cp": 40, "pv": ["e7e6", "d2d4"]},
+            ],
+        },
+        {
+            "eval_cp": 30,
+            "best_pv": ["g1f3", "b8c6"],
+            "lines": [
+                {"eval_cp": 30, "pv": ["g1f3", "b8c6"]},
+                {"eval_cp": 20, "pv": ["f1c4", "g8f6"]},
+                {"eval_cp": 15, "pv": ["b1c3", "g8f6"]},
+            ],
+        },
+        {
+            "eval_cp": -200,
+            "best_pv": ["g7g6", "h5f3"],
+            "lines": [
+                {"eval_cp": -200, "pv": ["g7g6", "h5f3"]},
+                {"eval_cp": -180, "pv": ["d7d6", "f1c4"]},
+                {"eval_cp": -160, "pv": ["g8f6", "h5e2"]},
+                {"eval_cp": 10, "pv": ["a7a6", "f1c4"]},
+            ],
+        },
+        {
+            "eval_cp": 40,
+            "best_pv": ["f1c4", "g7g6"],
+            "lines": [
+                {"eval_cp": 40, "pv": ["f1c4", "g7g6"]},
+                {"eval_cp": 30, "pv": ["b1c3", "g8f6"]},
+                {"eval_cp": 20, "pv": ["g1f3", "g8f6"]},
+            ],
+        },
+    ]
+
+    with patch("reassess.pipeline.analyze_maia", return_value=()) as mock_maia:
+        resp = client.post(
+            "/api/analyze",
+            json={"pgn": pgn, "depth": 12, "client_evals": client_evals},
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["plies"]) == 4
+
+    ply1 = data["plies"][0]
+    assert ply1["second_eval_before"] == 0
+    assert ply1["pv_gap_win"] is not None
+    assert ply1["pv_gap_win"] >= 12.0
+    assert ply1["is_sharp"] is True
+
+    ply3 = data["plies"][2]
+    assert ply3["second_eval_before"] == 20
+    assert ply3["is_sharp"] is False
+    assert ply3["best_move"] == "Nf3"
+    assert ply3["best_move_uci"] == "g1f3"
+
+    refuting_by_ply = mock_maia.call_args.kwargs["refuting_by_ply"]
+    assert refuting_by_ply[3] == ("g7g6", "d7d6", "g8f6")
 
 
 def test_analyze_invalid_pgn_returns_400() -> None:

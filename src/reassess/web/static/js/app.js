@@ -1,8 +1,15 @@
-import { SAMPLE_PGN, I18N, BAD_CLASSES } from "./config.js";
+import {
+  SAMPLE_PGN,
+  I18N,
+  BAD_CLASSES,
+  STOCKFISH_BASE_MULTIPV,
+  STOCKFISH_CANDIDATE_MULTIPV,
+  STOCKFISH_CANDIDATE_WIN_LOSS,
+} from "./config.js";
 import { state, el, t } from "./state.js";
 import { postParse, postAnalyze } from "./api.js";
 import { BrowserStockfish } from "./stockfish.js";
-import { initChart, pushEval, setAnalysisData, setCurrentPly } from "./eval-chart.js";
+import { cpToWinPct, initChart, pushEval, setAnalysisData, setCurrentPly } from "./eval-chart.js";
 import {
   setStatus,
   renderPlayers,
@@ -298,6 +305,12 @@ export function startApp(hooks = {}) {
       setCurrentPly(state.plyIndex);
       hooks.onPlyChange?.(state.analysis, state.plyIndex);
 
+      const normalizeLines = (raw) =>
+        (Array.isArray(raw) ? raw : []).slice(0, 8).map((line) => ({
+          eval_cp: Math.max(-10000, Math.min(10000, Math.round(Number(line.eval_cp) || 0))),
+          pv: Array.isArray(line.pv) ? line.pv.slice(0, 6) : [],
+        }));
+
       let clientEvals = [];
       try {
         setStatus(t("statusStockfishInit"));
@@ -309,23 +322,87 @@ export function startApp(hooks = {}) {
           if (runId !== analysisRunId) return;
 
           sfBusy = true;
-          const results = await sf.evaluateFen(parsed.fens[i], depth, 1);
+          const results = await sf.evaluateFen(parsed.fens[i], depth, STOCKFISH_BASE_MULTIPV);
           sfBusy = false;
           if (runId !== analysisRunId) return;
 
-          const top = results[0];
+          const lines = normalizeLines(results);
+          const top = lines[0];
           const rawEval = top
             ? top.eval_cp
             : Math.abs(prevEval) >= 9500
               ? Math.sign(prevEval) * 10000
               : 0;
           const evalCp = Math.max(-10000, Math.min(10000, Math.round(rawEval)));
-          const pv = top && Array.isArray(top.pv) ? top.pv.slice(0, 16) : [];
+          const pv = top ? top.pv : [];
 
           prevEval = evalCp;
-          clientEvals.push({ eval_cp: evalCp, best_pv: pv });
+          clientEvals.push({ eval_cp: evalCp, best_pv: pv, lines });
           setStatus(`Stockfish: ${i + 1} / ${parsed.fens.length}`);
           pushEval(i, evalCp);
+        }
+
+        const candidateIndices = [];
+        const seenCandidates = new Set();
+        for (let ply = 0; ply < parsed.fens.length - 1; ply++) {
+          const before = clientEvals[ply];
+          const after = clientEvals[ply + 1];
+          if (!before || !after) continue;
+
+          const idx = ply + 1;
+          if (
+            seenCandidates.has(idx) ||
+            !Array.isArray(after.lines) ||
+            after.lines.length === 0 ||
+            !Array.isArray(after.lines[0].pv) ||
+            after.lines[0].pv.length === 0
+          ) {
+            continue;
+          }
+
+          const playedUci = parsed.plies?.[ply]?.uci;
+          const bestBeforeUci = before.lines?.[0]?.pv?.[0];
+          let winLoss;
+          if (playedUci && bestBeforeUci && playedUci === bestBeforeUci) {
+            winLoss = 0;
+          } else {
+            const isWhite = parsed.fens[ply].split(" ")[1] === "w";
+            const wBefore = cpToWinPct(before.eval_cp);
+            const wAfter = cpToWinPct(after.eval_cp);
+            const sideBefore = isWhite ? wBefore : 100 - wBefore;
+            const sideAfter = isWhite ? wAfter : 100 - wAfter;
+            winLoss = Math.max(0, sideBefore - sideAfter);
+          }
+
+          if (winLoss >= STOCKFISH_CANDIDATE_WIN_LOSS) {
+            seenCandidates.add(idx);
+            candidateIndices.push(idx);
+          }
+        }
+
+        for (let k = 0; k < candidateIndices.length; k++) {
+          if (runId !== analysisRunId) return;
+          const idx = candidateIndices[k];
+          setStatus(`${t("statusStockfishRefine")}: ${k + 1} / ${candidateIndices.length}`);
+
+          sfBusy = true;
+          const refinedRaw = await sf.evaluateFen(
+            parsed.fens[idx],
+            depth,
+            STOCKFISH_CANDIDATE_MULTIPV,
+          );
+          sfBusy = false;
+          if (runId !== analysisRunId) return;
+
+          const refinedLines = normalizeLines(refinedRaw);
+          if (refinedLines.length > 0) {
+            clientEvals[idx] = {
+              eval_cp: refinedLines[0].eval_cp,
+              best_pv: refinedLines[0].pv,
+              lines: refinedLines,
+            };
+            pushEval(idx, clientEvals[idx].eval_cp);
+          }
         }
       } catch (sfErr) {
         sfBusy = false;

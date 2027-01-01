@@ -508,3 +508,8 @@
 .eval-tt-badge.badge-positional { color: var(--c-badge-positional); }
 .eval-tt-badge.badge-resource { color: var(--c-badge-resource); }
 .eval-tt-badge.badge-miss { color: var(--c-badge-miss); }
+
+.eval-tt-sharp {
+  font-weight: 600;
+  color: var(--c-badge-brilliant);
+}

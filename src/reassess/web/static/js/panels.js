@@ -162,6 +162,9 @@ function createMoveItem(ply, index, onSelectPly) {
     if (index === state.plyIndex) {
         li.classList.add("active");
     }
+    if (ply.is_sharp) {
+        li.dataset.isSharp = "true";
+    }
     li.dataset.index = String(index);
     li.dataset.ply = String(index);
     li.addEventListener("click", () => onSelectPly(index));

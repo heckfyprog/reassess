@@ -13,7 +13,7 @@ const MATE_SCORE = 10000;
 
 let chartState = null;
 
-function cpToWinPct(cp) {
+export function cpToWinPct(cp) {
   const clamped = Math.max(-MATE_SCORE, Math.min(MATE_SCORE, Number(cp) || 0));
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
 }
@@ -197,6 +197,16 @@ function updateTooltip(chartIdx, clientX) {
       badgeSpan.className = `eval-tt-badge ${b.cls}`;
       badgeSpan.textContent = t(b.labelKey);
       tooltip.appendChild(badgeSpan);
+    }
+
+    if (ply.is_sharp) {
+      appendSep();
+      const sharpSpan = document.createElement("span");
+      sharpSpan.className = "eval-tt-sharp";
+      const gapPart =
+        typeof ply.pv_gap_win === "number" ? ` · Δ${ply.pv_gap_win.toFixed(1)}%` : "";
+      sharpSpan.textContent = `${t("sharpLabel")}${gapPart}`;
+      tooltip.appendChild(sharpSpan);
     }
   }
 

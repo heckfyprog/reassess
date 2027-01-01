@@ -56,6 +56,63 @@ function fmtVal(val) {
   return String(val);
 }
 
+function formatCpEval(cp) {
+  if (cp === null || cp === undefined || Number.isNaN(Number(cp))) return "—";
+  const num = Number(cp);
+  if (Math.abs(num) >= 9500) {
+    const dist = Math.max(1, 10000 - Math.abs(num));
+    return num > 0 ? `#${dist}` : `-#${dist}`;
+  }
+  const pawns = num / 100;
+  return pawns >= 0 ? `+${pawns.toFixed(2)}` : pawns.toFixed(2);
+}
+
+function createSharpRow(isSharp) {
+  const row = document.createElement("div");
+  row.className = "dev-row";
+
+  const k = document.createElement("span");
+  k.className = "dev-row-k";
+  k.textContent = "is_sharp";
+
+  if (isSharp) {
+    const pill = document.createElement("span");
+    pill.className = "dev-sharp-pill is-sharp";
+    pill.textContent = "true";
+    row.append(k, pill);
+  } else {
+    const v = document.createElement("span");
+    v.className = "dev-row-v is-muted";
+    v.textContent = "false";
+    row.append(k, v);
+  }
+  return row;
+}
+
+function createWasmLinesGroup(label, evalObj) {
+  const lines = evalObj && Array.isArray(evalObj.lines) ? evalObj.lines : [];
+  if (lines.length === 0) return null;
+
+  const group = document.createElement("div");
+  group.className = "dev-wasm-lines-group";
+
+  const head = document.createElement("div");
+  head.className = "dev-wasm-lines-head";
+  head.textContent = `${label} (${lines.length})`;
+  group.appendChild(head);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const row = document.createElement("code");
+    row.className = "dev-wasm-line";
+    const pvText = Array.isArray(line.pv) && line.pv.length > 0 ? ` ${line.pv.slice(0, 6).join(" ")}` : "";
+    row.textContent = `#${i + 1} ${formatCpEval(line.eval_cp)}${pvText}`;
+    group.appendChild(row);
+  }
+
+  return group;
+}
+
 function isMutedValue(val) {
   return val === null || val === undefined || val === "" || val === 0 || val === "—";
 }
@@ -188,6 +245,13 @@ function buildStartMetadataSection(analysis) {
     table.appendChild(createScoringRow("wasm[0] (start)", `${devClientEvals[0].eval_cp} cp${pv ? ` · ${pv}` : ""}`));
   }
   sec.appendChild(table);
+  const startLines = devClientEvals ? createWasmLinesGroup("wasm[0] lines", devClientEvals[0]) : null;
+  if (startLines) {
+    const linesWrap = document.createElement("div");
+    linesWrap.className = "dev-wasm-lines";
+    linesWrap.appendChild(startLines);
+    sec.appendChild(linesWrap);
+  }
   wrap.appendChild(sec);
 
   const fenSec = document.createElement("div");
@@ -267,6 +331,18 @@ function buildComparisonBlock(ply, plyIndex) {
 
   cmpBox.append(wasmRow, srvRow);
   sec.appendChild(cmpBox);
+
+  if (devClientEvals) {
+    const beforeGroup = createWasmLinesGroup(`before [idx ${plyIndex}]`, wasmBefore);
+    const afterGroup = createWasmLinesGroup(`after [idx ${plyIndex + 1}]`, wasmAfter);
+    if (beforeGroup || afterGroup) {
+      const linesWrap = document.createElement("div");
+      linesWrap.className = "dev-wasm-lines";
+      if (beforeGroup) linesWrap.appendChild(beforeGroup);
+      if (afterGroup) linesWrap.appendChild(afterGroup);
+      sec.appendChild(linesWrap);
+    }
+  }
   return sec;
 }
 
@@ -418,6 +494,13 @@ function buildStructuredTab(analysis, plyIndex) {
     verdictTags.appendChild(tag);
   }
 
+  if (ply.is_sharp) {
+    const sharpTag = document.createElement("span");
+    sharpTag.className = "dev-sharp-pill is-sharp";
+    sharpTag.textContent = "sharp";
+    verdictTags.appendChild(sharpTag);
+  }
+
   verdictSec.appendChild(verdictTags);
 
   const metrics = document.createElement("div");
@@ -451,11 +534,19 @@ function buildStructuredTab(analysis, plyIndex) {
   scoreTable.className = "dev-table";
   const eb = ply.eval_before !== undefined && ply.eval_before !== null ? ply.eval_before : "—";
   const ea = ply.eval_after !== undefined && ply.eval_after !== null ? ply.eval_after : "—";
+  const pvGapText = typeof ply.pv_gap_win === "number" ? `${ply.pv_gap_win.toFixed(1)}%` : "—";
+  const secondEvalText =
+    typeof ply.second_eval_before === "number"
+      ? `${formatCpEval(ply.second_eval_before)} (${ply.second_eval_before} cp)`
+      : "—";
   scoreTable.append(
     createScoringRow("cp_loss", ply.cp_loss, true),
     createScoringRow("win_loss", ply.win_loss, true),
     createScoringRow("practical_loss", ply.practical_loss, true),
     createScoringRow("refutation_prob", ply.refutation_prob, true),
+    createSharpRow(Boolean(ply.is_sharp)),
+    createScoringRow("pv_gap_win", pvGapText, Boolean(ply.is_sharp)),
+    createScoringRow("second_eval_before", secondEvalText, false),
     createScoringRow("opponent_elo", ply.opponent_elo, false),
     createScoringRow("eval_before → after", `${eb} → ${ea} cp`, false),
   );
@@ -635,6 +726,7 @@ export function renderDevPanel(analysis, plyIndex) {
     ["tactics", "tactics"],
     ["strategy", "strategy"],
     ["refutation", "refutation"],
+    ["sharp", "sharp"],
   ]) {
     const item = document.createElement("span");
     item.className = "dev-legend-item";

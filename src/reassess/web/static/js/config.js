@@ -1,5 +1,9 @@
 export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
+export const STOCKFISH_BASE_MULTIPV = 3;
+export const STOCKFISH_CANDIDATE_MULTIPV = 5;
+export const STOCKFISH_CANDIDATE_WIN_LOSS = 3.0;
+
 export const SAMPLE_PGN = `[Event "Sample Game"]
 [White "Player 1"]
 [Black "Player 2"]
@@ -52,8 +56,10 @@ export const I18N = {
         errEmptyPgn: "Paste a game PGN or drop a .pgn file before analyzing.",
         statusParsing: "Parsing PGN...",
         statusStockfishInit: "Loading Stockfish WASM...",
+        statusStockfishRefine: "Refining critical lines",
         statusAnalyzingServer: "Analyzing tactics & strategy...",
         statusAnalyzing: "Analyzing game (Stockfish + Maia + imbalances)...",
+        sharpLabel: "Sharp",
         summaryAccuracy: "Accuracy",
         summaryBook: "Book",
         summaryInaccuracies: "Inaccuracies",

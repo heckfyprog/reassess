@@ -59,6 +59,15 @@ main > * {
 .dev-dot.tactics { background: var(--c-mistake); }
 .dev-dot.strategy { background: var(--c-inaccuracy); }
 .dev-dot.refutation { background: var(--c-blunder); }
+.dev-dot.sharp { background: var(--c-badge-brilliant); }
+
+#moves li .dev-dot.sharp {
+  display: none;
+}
+
+body.dev-mode #moves li[data-is-sharp="true"] .dev-dot.sharp {
+  display: inline-block;
+}
 
 .dev-panel {
   display: flex;
@@ -269,6 +278,22 @@ main > * {
   border-color: color-mix(in srgb, var(--c-badge-miss) 45%, transparent);
 }
 
+.dev-sharp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dev-sharp-pill.is-sharp {
+  color: var(--c-badge-brilliant);
+  background: color-mix(in srgb, var(--c-badge-brilliant) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-badge-brilliant) 45%, transparent);
+}
+
 .dev-verdict-metrics {
   display: flex;
   align-items: baseline;
@@ -406,6 +431,38 @@ main > * {
   color: var(--strong);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dev-wasm-lines {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.dev-wasm-lines-group {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--alt);
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.dev-wasm-lines-head {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.dev-wasm-line {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--strong);
+  overflow-x: auto;
   white-space: nowrap;
 }
 

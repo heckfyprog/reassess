@@ -1,5 +1,7 @@
-import { startApp } from "/static/js/app.js?v=15";
-import { initDevPanel, setDevClientEvals, renderDevPanel } from "./dev-panel.js?v=2";
+import { startApp } from "/static/js/app.js?v=16";
+import { initDevPanel, setDevClientEvals, renderDevPanel } from "./dev-panel.js?v=3";
+
+document.body.classList.add("dev-mode");
 
 const TACTICAL_CATEGORIES = new Set(["material", "motif", "threat"]);
 
@@ -21,7 +23,8 @@ function getMoveDevFlags(ply) {
       Array.isArray(ply.strategy.refutation_notes) &&
       ply.strategy.refutation_notes.length > 0);
   const hasNotes = notes.length > 0 || hasTactics || hasStrategy || hasRefutation;
-  return { hasNotes, hasRefutation, hasTactics, hasStrategy };
+  const isSharp = Boolean(ply.is_sharp);
+  return { hasNotes, hasRefutation, hasTactics, hasStrategy, isSharp };
 }
 
 function decorateMoveList(analysis) {
@@ -32,9 +35,9 @@ function decorateMoveList(analysis) {
     const ply = analysis.plies[idx];
     if (!ply) continue;
     const flags = getMoveDevFlags(ply);
-    if (!flags.hasNotes) continue;
+    if (!flags.hasNotes && !flags.isSharp) continue;
 
-    li.dataset.hasNotes = "1";
+    if (flags.hasNotes) li.dataset.hasNotes = "1";
     if (flags.hasTactics) li.dataset.hasTactics = "1";
     if (flags.hasStrategy) li.dataset.hasStrategy = "1";
     if (flags.hasRefutation) li.dataset.hasRefutation = "1";
@@ -55,6 +58,11 @@ function decorateMoveList(analysis) {
     if (flags.hasRefutation) {
       const d = document.createElement("i");
       d.className = "dev-dot refutation";
+      dots.appendChild(d);
+    }
+    if (flags.isSharp) {
+      const d = document.createElement("i");
+      d.className = "dev-dot sharp";
       dots.appendChild(d);
     }
     li.appendChild(dots);

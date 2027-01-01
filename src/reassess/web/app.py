@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from reassess.contracts import serialize_game_analysis
-from reassess.engines.models import PositionEval
+from reassess.engines.models import PositionEval, PvLine
 from reassess.engines.stockfish import build_stockfish_layer
 from reassess.games import GameHeaders, import_game_from_pgn_text, to_record_game
 from reassess.pipeline import analyze_game
@@ -36,10 +36,16 @@ class ParseResponse(BaseModel):
     plies: list[ParsedPly]
 
 
+class ClientPvLine(BaseModel):
+    eval_cp: int = Field(ge=-10_000, le=10_000)
+    pv: list[str] = Field(default_factory=list, max_length=16)
+
+
 class ClientPosEval(BaseModel):
     eval_cp: int = Field(ge=-10_000, le=10_000)
     best_pv: list[str] = Field(default_factory=list, max_length=16)
     refuting_moves: list[str] = Field(default_factory=list, max_length=8)
+    lines: list[ClientPvLine] = Field(default_factory=list, max_length=8)
 
 
 class AnalyzeRequest(BaseModel):
@@ -101,6 +107,9 @@ def create_app() -> FastAPI:
                     eval_cp=item.eval_cp,
                     best_pv=tuple(item.best_pv),
                     refuting_moves=tuple(item.refuting_moves),
+                    lines=tuple(
+                        PvLine(eval_cp=line.eval_cp, pv=tuple(line.pv)) for line in item.lines
+                    ),
                 )
                 for item in request.client_evals
             ]
