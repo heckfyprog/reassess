@@ -55,6 +55,7 @@ def detect_badges(
     *,
     prev_ply: Ply | None = None,
     prev_classification: MoveClass | None = None,
+    prev_sf: StockfishLayer | None = None,
     prev_tactics: TacticalLayer | None = None,
 ) -> tuple[MoveBadge, ...]:
     if sf is None or classification in SKIP_CLASSES:
@@ -64,10 +65,12 @@ def detect_badges(
     win_before = _mover_win(sf.eval_before, ply.is_white)
     win_after = _mover_win(sf.eval_after, ply.is_white)
 
+    prev_win_before = _mover_win(prev_sf.eval_before, ply.is_white) if prev_sf is not None else None
     if (
         classification in SEVERE_ERRORS
+        and prev_classification in SEVERE_ERRORS
         and win_after >= 40.0
-        and (win_before >= 65.0 or prev_classification in SEVERE_ERRORS)
+        and (prev_win_before is None or win_after >= prev_win_before - 10.0)
     ):
         badges.append(MoveBadge.MISS)
         return tuple(badges)

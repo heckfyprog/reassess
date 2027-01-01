@@ -120,6 +120,7 @@ def analyze_game(
             strategy=strategy,
             prev_ply=record.plies[i - 1] if i > 0 else None,
             prev_classification=classifications[i - 1] if i > 0 else None,
+            prev_sf=sf_layer[i - 1] if i > 0 and i - 1 < len(sf_layer) else None,
             prev_tactics=ply_analysis[-1].tactics if ply_analysis else None,
         )
 
