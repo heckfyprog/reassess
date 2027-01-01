@@ -25,16 +25,19 @@ class TestPracticalLossAndClassification:
         assert calc_practical_loss(0.0, 0.9, 1500) == 0.0
         assert calc_practical_loss(12.345, None, 1500) == 12.35
         assert calc_practical_loss(10.0, 1.5, 1200) == 10.0
+        assert calc_practical_loss(20.0, 0.75, 1500) == 20.0
+        assert calc_practical_loss(20.0, 0.0, 2300) == 10.0
+        assert calc_practical_loss(10.0, 0.0, 2300) == 5.0
 
     @pytest.mark.parametrize(
         ("loss", "is_forced", "expected"),
         [
-            (0.0, False, MoveClass.GREAT),
-            (0.49, False, MoveClass.GREAT),
-            (0.5, False, MoveClass.GOOD),
+            (0.0, False, MoveClass.GOOD),
             (4.99, False, MoveClass.GOOD),
             (5.0, False, MoveClass.INACCURACY),
+            (9.99, False, MoveClass.INACCURACY),
             (10.0, False, MoveClass.MISTAKE),
+            (19.99, False, MoveClass.MISTAKE),
             (20.0, False, MoveClass.BLUNDER),
             (25.0, True, MoveClass.FORCED),
         ],
@@ -57,7 +60,7 @@ class TestAnalyzeGameOrchestrator:
                 eval_before=20,
                 eval_after=-120,
                 cp_loss=140,
-                win_loss=9.0,
+                win_loss=7.0,
                 refuting_moves=("d7d5",),
                 best_pv=("d7d5",),
             ),
@@ -71,7 +74,7 @@ class TestAnalyzeGameOrchestrator:
         )
         maia_layers = (
             MaiaLayer(ply_number=1, opponent_elo=1200, refutation_prob=0.05),
-            MaiaLayer(ply_number=2, opponent_elo=1400, refutation_prob=0.0),
+            MaiaLayer(ply_number=2, opponent_elo=1400, refutation_prob=None),
         )
         tactics_layers = (
             TacticalLayer(
@@ -133,12 +136,12 @@ class TestAnalyzeGameOrchestrator:
         assert ply1.tactics.notes == tactics_layers[0].notes
         assert ply1.tactics.refutation_notes == ()
         assert ply1.strategy == strategy_layers[0]
-        # 9.0 * ((1 - 0.535) + 0.535 * 0.05) = 4.43 < 5.0 -> GOOD
-        assert ply1.practical_loss == 4.43
+        assert ply1.practical_loss == calc_practical_loss(7.0, 0.05, 1200)
+        assert ply1.practical_loss < 5.0
         assert ply1.classification == MoveClass.GOOD
 
         assert ply2.practical_loss == 0.0
-        assert ply2.classification == MoveClass.GREAT
+        assert ply2.classification == MoveClass.GOOD
 
     def test_graceful_fallback_when_maia_raises_import_error(
         self, monkeypatch: pytest.MonkeyPatch

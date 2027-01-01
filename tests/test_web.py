@@ -136,7 +136,7 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
                 tactics=TacticalLayer(1),
                 strategy=StrategyLayer(1),
                 practical_loss=0.0,
-                classification=MoveClass.GREAT,
+                classification=MoveClass.GOOD,
             ),
             PlyAnalysis(
                 ply_number=2,
@@ -211,7 +211,7 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
     ply1 = data["plies"][0]
     assert ply1["clock_text"] == "3:32"
     assert ply1["eval_text"] == "+0.2"
-    assert ply1["classification"] == "great"
+    assert ply1["classification"] == "good"
     assert data["plies"][1]["clock_text"] is None
 
     ply3 = data["plies"][2]

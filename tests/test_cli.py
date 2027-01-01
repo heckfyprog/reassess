@@ -27,7 +27,7 @@ def _fake_analysis(record: GameRecord, _depth: int = 12) -> GameAnalysis:
                 tactics=None,
                 strategy=None,
                 practical_loss=0.0,
-                classification=MoveClass.GREAT,
+                classification=MoveClass.GOOD,
             ),
         ),
         white_accuracy=95.0,
@@ -73,7 +73,7 @@ def test_json_output(
     assert payload["black_accuracy"] == 90.0
     assert payload["headers"]["white"] == "Alice"
     assert len(payload["plies"]) == 1
-    assert payload["plies"][0]["classification"] == "great"
+    assert payload["plies"][0]["classification"] == "good"
 
 
 def test_unsupported_format_exits_nonzero(tmp_path: Path) -> None:

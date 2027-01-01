@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+import chess
+
 from reassess.engines.maia import analyze_maia
 from reassess.engines.models import MaiaLayer, MoveClass, StockfishLayer
 from reassess.engines.scoring import BADMOVE_CLASSES, calc_practical_loss, classify_move
@@ -57,7 +59,11 @@ def analyze_game(
         maia = maia_layer[i] if i < len(maia_layer) else None
         opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
 
-        if sf is not None:
+        is_forced = chess.Board(ply.fen_before).legal_moves.count() == 1
+        if is_forced:
+            practical_loss = 0.0
+            classification = MoveClass.FORCED
+        elif sf is not None:
             practical_loss = calc_practical_loss(
                 sf.win_loss,
                 maia.refutation_prob if maia is not None else None,

@@ -12,7 +12,6 @@ class PositionEval:
 
 
 class MoveClass(StrEnum):
-    GREAT = "great"
     GOOD = "good"
     FORCED = "forced"
     INACCURACY = "inaccuracy"
@@ -36,4 +35,4 @@ class StockfishLayer:
 class MaiaLayer:
     ply_number: int
     opponent_elo: int | None
-    refutation_prob: float
+    refutation_prob: float | None

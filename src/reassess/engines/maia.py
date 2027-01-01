@@ -135,7 +135,7 @@ def analyze_maia(
                 MaiaLayer(
                     ply_number=ply.number,
                     opponent_elo=opp_elo,
-                    refutation_prob=0.0,
+                    refutation_prob=None,
                 )
             )
             continue
@@ -145,7 +145,9 @@ def analyze_maia(
             self_elo=opp_elo or DEFAULT_ELO,
             opp_elo=player_elo or DEFAULT_ELO,
         )
-        ref_prob = min(1.0, round(sum(probs.get(uci, 0.0) for uci in refuting_ucis), 4))
+        ref_prob = (
+            min(1.0, round(sum(probs.get(uci, 0.0) for uci in refuting_ucis), 4)) if probs else None
+        )
 
         analysis.append(
             MaiaLayer(

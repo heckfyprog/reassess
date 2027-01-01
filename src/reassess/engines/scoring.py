@@ -23,6 +23,15 @@ MAIA_5M_CURVE: tuple[tuple[int, float], ...] = (
     (2900, 0.513),
 )
 
+MAIA_5M_PEAK = max(w for _, w in MAIA_5M_CURVE)
+
+MAX_MAIA_WEIGHT = 0.50
+CERTAIN_REFUTATION_PROB = 0.75
+
+BLUNDER_THRESHOLD = 20.0
+MISTAKE_THRESHOLD = 10.0
+INACCURACY_THRESHOLD = 5.0
+
 
 def maia_weight(elo: int | None) -> float:
     rating = elo if elo is not None else DEFAULT_ELO
@@ -50,21 +59,20 @@ def calc_practical_loss(
     if refutation_prob is None:
         return round(win_loss, 2)
 
-    w_maia = maia_weight(opponent_elo)
+    w_maia = maia_weight(opponent_elo) * (MAX_MAIA_WEIGHT / MAIA_5M_PEAK)
     p = max(0.0, min(1.0, refutation_prob))
-    multiplier = (1.0 - w_maia) + w_maia * p
+    p_eff = min(1.0, p / CERTAIN_REFUTATION_PROB)
+    multiplier = (1.0 - w_maia) + w_maia * p_eff
     return round(win_loss * multiplier, 2)
 
 
 def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
     if is_forced:
         return MoveClass.FORCED
-    if practical_loss >= 20.0:
+    if practical_loss >= BLUNDER_THRESHOLD:
         return MoveClass.BLUNDER
-    if practical_loss >= 10.0:
+    if practical_loss >= MISTAKE_THRESHOLD:
         return MoveClass.MISTAKE
-    if practical_loss >= 5.0:
+    if practical_loss >= INACCURACY_THRESHOLD:
         return MoveClass.INACCURACY
-    if practical_loss >= 0.5:
-        return MoveClass.GOOD
-    return MoveClass.GREAT
+    return MoveClass.GOOD
