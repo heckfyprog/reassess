@@ -66,9 +66,13 @@ def calc_practical_loss(
     return round(win_loss * multiplier, 2)
 
 
-def classify_move(practical_loss: float, is_forced: bool = False) -> MoveClass:
+def classify_move(
+    practical_loss: float, is_forced: bool = False, is_book: bool = False
+) -> MoveClass:
     if is_forced:
         return MoveClass.FORCED
+    if is_book and practical_loss < MISTAKE_THRESHOLD:
+        return MoveClass.BOOK
     if practical_loss >= BLUNDER_THRESHOLD:
         return MoveClass.BLUNDER
     if practical_loss >= MISTAKE_THRESHOLD:

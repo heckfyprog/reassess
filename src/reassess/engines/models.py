@@ -12,6 +12,7 @@ class PositionEval:
 
 
 class MoveClass(StrEnum):
+    BOOK = "book"
     GOOD = "good"
     FORCED = "forced"
     INACCURACY = "inaccuracy"

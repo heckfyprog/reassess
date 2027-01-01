@@ -122,6 +122,7 @@ class TestAnalyzeGameOrchestrator:
         monkeypatch.setattr(pipeline, "analyze_maia", fake_maia)
         monkeypatch.setattr(pipeline, "analyze_tactics", fake_tactics)
         monkeypatch.setattr(pipeline, "analyze_strategy", lambda _rec: strategy_layers)
+        monkeypatch.setattr(pipeline, "is_book_position", lambda _fen: False)
 
         analysis = analyze_game(record, depth=8)
 

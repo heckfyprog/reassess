@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import chess
 
+from reassess.engines.book import STARTING_KEY, is_book_position, position_key
 from reassess.engines.maia import analyze_maia
 from reassess.engines.models import MaiaLayer, MoveClass, StockfishLayer
 from reassess.engines.scoring import BADMOVE_CLASSES, calc_practical_loss, classify_move
@@ -54,25 +55,36 @@ def analyze_game(
     classifications: list[MoveClass] = []
     bad_plies: set[int] = set()
 
+    in_book = bool(record.plies) and position_key(record.plies[0].fen_before) == STARTING_KEY
+
     for i, ply in enumerate(record.plies):
         sf = sf_layer[i] if i < len(sf_layer) else None
         maia = maia_layer[i] if i < len(maia_layer) else None
         opp_elo = record.headers.black_elo if ply.is_white else record.headers.white_elo
 
         is_forced = chess.Board(ply.fen_before).legal_moves.count() == 1
+        book_hit = in_book and is_book_position(ply.fen_after)
+
         if is_forced:
             practical_loss = 0.0
             classification = MoveClass.FORCED
+            in_book = book_hit
         elif sf is not None:
-            practical_loss = calc_practical_loss(
+            raw_loss = calc_practical_loss(
                 sf.win_loss,
                 maia.refutation_prob if maia is not None else None,
                 opp_elo,
             )
-            classification = classify_move(practical_loss)
+            classification = classify_move(raw_loss, is_book=book_hit)
+            if classification == MoveClass.BOOK:
+                practical_loss = 0.0
+            else:
+                practical_loss = raw_loss
+                in_book = False
         else:
             practical_loss = 0.0
-            classification = MoveClass.GOOD
+            classification = MoveClass.BOOK if book_hit else MoveClass.GOOD
+            in_book = book_hit
 
         practical_losses.append(practical_loss)
         classifications.append(classification)
