@@ -1,6 +1,7 @@
 import {START_FEN, BAD_CLASSES, MOVE_CLASS_META, BADGE_META, resolveMoveVisual} from "./config.js";
 import {state, el, t} from "./state.js";
 import {renderBoard} from "./board.js";
+import {createBadgeSvg} from "./badge-icons.js";
 
 export function setStatus(message, isError = false) {
     if (!message) {
@@ -138,15 +139,19 @@ export function renderPlayerBars() {
 
 function createMoveItem(ply, index, onSelectPly) {
     const li = document.createElement("li");
-    const {primary, badges} = resolveMoveVisual(ply);
-    li.className = primary ? primary.cls : (ply.classification || "");
+    const {primary, badges} = resolveMoveVisual(ply, state.displayMode);
+    const hasPrimaryMark = primary && (primary.glyph || primary.key === "book");
+    li.className = hasPrimaryMark ? primary.cls : (ply.classification || "");
     li.appendChild(document.createTextNode(ply.san));
 
     if (primary && primary.glyph) {
         const glyphSpan = document.createElement("span");
-        glyphSpan.className = primary.key === "book" ? "move-glyph is-book" : "move-glyph";
+        glyphSpan.className = "move-glyph";
         glyphSpan.textContent = primary.glyph;
         li.appendChild(glyphSpan);
+    } else if (primary && primary.key === "book") {
+        const bookIcon = createBadgeSvg("book", {size: 14, className: "move-badge-svg-sm"});
+        if (bookIcon) li.appendChild(bookIcon);
     } else if (badges.length > 0) {
         const dot = document.createElement("span");
         dot.className = `move-badge-dot ${badges[0].cls}`;
@@ -220,12 +225,20 @@ export function renderCurrentPly(animInfo = null) {
 
     const ply = plies[state.plyIndex];
     const isError = BAD_CLASSES.has(ply.classification);
-    const arrowUci =
-        isError && ply.best_pv_uci && ply.best_pv_uci.length > 0
-            ? ply.best_pv_uci[0]
-            : null;
+    const isCoachMiss =
+        state.displayMode === "coach" &&
+        isError &&
+        Array.isArray(ply.badges) &&
+        ply.badges.includes("miss");
 
-    renderBoard(ply.fen_after, ply.uci, animInfo, arrowUci, ply);
+    let arrowSpec = null;
+    if (isCoachMiss && ply.best_move_uci) {
+        arrowSpec = {uci: ply.best_move_uci, kind: "miss"};
+    } else if (isError && ply.best_pv_uci && ply.best_pv_uci.length > 0) {
+        arrowSpec = {uci: ply.best_pv_uci[0], kind: "refutation"};
+    }
+
+    renderBoard(ply.fen_after, ply.uci, animInfo, arrowSpec, ply);
     el.evalText.textContent = ply.eval_text;
     el.evalBar.style.height = `${Math.max(2, Math.min(98, ply.win_percent))}%`;
 
@@ -233,7 +246,7 @@ export function renderCurrentPly(animInfo = null) {
     if (ply.classification === "normal") {
         el.info.textContent = t("infoStart");
     } else {
-        const {badges} = resolveMoveVisual(ply);
+        const {badges} = resolveMoveVisual(ply, state.displayMode);
         const clsMeta = MOVE_CLASS_META[ply.classification];
         const clsLabel = clsMeta ? t(clsMeta.labelKey) : ply.classification;
 
@@ -254,7 +267,11 @@ export function renderCurrentPly(animInfo = null) {
             for (const b of badges) {
                 const chip = document.createElement("span");
                 chip.className = `badge-chip ${b.cls}`;
-                chip.textContent = t(b.labelKey);
+                const icon = createBadgeSvg(b.key, {size: 14, className: "badge-chip-icon"});
+                if (icon) chip.appendChild(icon);
+                const lbl = document.createElement("span");
+                lbl.textContent = t(b.labelKey);
+                chip.appendChild(lbl);
                 badgesRow.appendChild(chip);
             }
             head.appendChild(badgesRow);
@@ -381,7 +398,7 @@ function createSummarySide(color, name, accuracy, stats) {
     card.appendChild(metrics);
 
     const totalBadges = Object.values(stats.badges).reduce((sum, n) => sum + n, 0);
-    if (totalBadges > 0) {
+    if (state.displayMode === "coach" && totalBadges > 0) {
         const badgeRow = document.createElement("div");
         badgeRow.className = "summary-badges";
 
@@ -397,6 +414,9 @@ function createSummarySide(color, name, accuracy, stats) {
 
             const pill = document.createElement("span");
             pill.className = `summary-badge-pill ${meta.cls}${val === 0 ? " is-zero" : ""}`;
+
+            const icon = createBadgeSvg(key, {size: 14, className: "badge-chip-icon"});
+            if (icon) pill.appendChild(icon);
 
             const lbl = document.createElement("span");
             lbl.textContent = t(meta.labelKey);

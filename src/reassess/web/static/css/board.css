@@ -125,6 +125,12 @@
   justify-items: center;
 }
 
+.board-wrap {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
 #board {
   position: relative;
   display: block;
@@ -216,6 +222,36 @@
   font-size: 9px;
 }
 
+#board svg.sq-overlays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#board .sq-overlay-rect {
+  stroke-width: 5.5;
+  stroke-dasharray: 16 10;
+  stroke-linecap: round;
+}
+
+#board .sq-overlay-rect.tactical {
+  stroke: color-mix(in srgb, var(--c-badge-tactical) 48%, transparent);
+  fill: color-mix(in srgb, var(--c-badge-tactical) 13%, transparent);
+}
+
+#board .sq-overlay-rect.positional {
+  stroke: color-mix(in srgb, var(--c-badge-positional) 48%, transparent);
+  fill: color-mix(in srgb, var(--c-badge-positional) 13%, transparent);
+}
+
+#board .sq-overlay-rect.resource {
+  stroke: color-mix(in srgb, var(--c-badge-resource) 48%, transparent);
+  fill: color-mix(in srgb, var(--c-badge-resource) 13%, transparent);
+}
+
 #board svg.arrows {
   position: absolute;
   inset: 0;
@@ -236,38 +272,50 @@
   }
 }
 
-#board .move-badge {
+.board-badges {
   position: absolute;
-  width: 4.5%;
-  height: 4.5%;
-  border-radius: 50%;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 6;
+}
+
+.board-badges .move-badge {
+  position: absolute;
+  width: 3.7%;
+  height: 3.7%;
+  min-width: 18px;
+  min-height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--on-accent);
-  font-weight: 800;
-  font-size: 2.35cqi;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  pointer-events: auto;
   user-select: none;
-  z-index: 5;
+  cursor: default;
   transform: translate(-50%, -50%);
   animation: badge-pop 140ms ease-out both;
+  filter: drop-shadow(0 1.5px 2.5px rgba(0, 0, 0, 0.35));
 }
 
-#board .move-badge.book { background: var(--c-book); font-size: 2.05cqi; }
-#board .move-badge.inaccuracy { background: var(--c-inaccuracy); }
-#board .move-badge.mistake { background: var(--c-mistake); }
-#board .move-badge.blunder { background: var(--c-blunder); }
-#board .move-badge.badge-brilliant { background: var(--c-badge-brilliant); }
-#board .move-badge.badge-great { background: var(--c-badge-great); }
-#board .move-badge.badge-miss { background: var(--c-badge-miss); }
+.board-badges .move-badge-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.badge-svg--book .badge-svg-bg { fill: var(--c-book); }
+.badge-svg--inaccuracy .badge-svg-bg { fill: var(--c-inaccuracy); }
+.badge-svg--mistake .badge-svg-bg { fill: var(--c-mistake); }
+.badge-svg--blunder .badge-svg-bg { fill: var(--c-blunder); }
+.badge-svg--brilliant .badge-svg-bg { fill: var(--c-badge-brilliant); }
+.badge-svg--great .badge-svg-bg { fill: var(--c-badge-great); }
+.badge-svg--tactical .badge-svg-bg { fill: var(--c-badge-tactical); }
+.badge-svg--positional .badge-svg-bg { fill: var(--c-badge-positional); }
+.badge-svg--resource .badge-svg-bg { fill: var(--c-badge-resource); }
+.badge-svg--miss .badge-svg-bg { fill: var(--c-badge-miss); }
 
 @media (prefers-reduced-motion: reduce) {
-  #board .move-badge {
+  .board-badges .move-badge {
     animation: none;
   }
 }

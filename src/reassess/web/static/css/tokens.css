@@ -23,16 +23,18 @@
   --strong: light-dark(#1f1e1c, #f0f0f0);
   --blue: light-dark(#1b78d0, #3692e7);
   --blue-hover: light-dark(#1767b5, #4ba0ee);
-  --c-book: light-dark(#9a6b32, #d4a36a);
+  --c-book: light-dark(#9a7852, #b8946a);
   --c-inaccuracy: light-dark(#0277bd, #4fc3f7);
   --c-mistake: light-dark(#c66900, #ffa726);
   --c-blunder: light-dark(#c62828, #ff5252);
-  --c-badge-brilliant: light-dark(#0e8a8a, #26d9d9);
-  --c-badge-great: light-dark(#1e8e3e, #57d163);
-  --c-badge-tactical: light-dark(#c25e00, #ff9e40);
-  --c-badge-positional: light-dark(#6d4aff, #a78bfa);
-  --c-badge-resource: light-dark(#00796b, #4db6ac);
-  --c-badge-miss: light-dark(#b71c5c, #f06292);
+  --c-badge-brilliant: light-dark(#0d9488, #14b8a6);
+  --c-badge-great: light-dark(#2563eb, #3b82f6);
+  --c-badge-tactical: light-dark(#1e9684, #2bb5a0);
+  --c-badge-positional: light-dark(#6861b5, #837cd0);
+  --c-badge-resource: light-dark(#467da6, #5f99c4);
+  --c-badge-miss: light-dark(#c2415c, #e05a74);
+  --arrow-refutation: rgba(229, 57, 53, 0.78);
+  --arrow-miss: rgba(22, 163, 74, 0.8);
   --shadow-color: light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.35));
   --shadow: 0 4px 16px var(--shadow-color);
 

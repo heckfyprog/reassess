@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game Analysis (Dev) | Reassess</title>
-<link rel="stylesheet" href="/static/css/tokens.css?v=13">
-<link rel="stylesheet" href="/static/css/base.css?v=13">
-<link rel="stylesheet" href="/static/css/layout.css?v=13">
-<link rel="stylesheet" href="/static/css/board.css?v=13">
-<link rel="stylesheet" href="/static/css/panels.css?v=13">
-<link rel="stylesheet" href="/dev-assets/dev.css?v=3">
-<script type="module" src="/dev-assets/dev-main.js?v=3"></script>
+<link rel="stylesheet" href="/static/css/tokens.css?v=14">
+<link rel="stylesheet" href="/static/css/base.css?v=14">
+<link rel="stylesheet" href="/static/css/layout.css?v=14">
+<link rel="stylesheet" href="/static/css/board.css?v=14">
+<link rel="stylesheet" href="/static/css/panels.css?v=14">
+<link rel="stylesheet" href="/dev-assets/dev.css?v=4">
+<script type="module" src="/dev-assets/dev-main.js?v=5"></script>
 </head>
 <body>
 <header>
@@ -24,6 +24,10 @@
     <select id="lang" aria-label="Language">
       <option value="en">English</option>
     </select>
+    <div class="theme-seg" id="mode-seg" role="group" aria-label="Display mode">
+      <button type="button" data-mode-val="classic" data-i18n="modeClassic" data-i18n-title="modeClassicTitle" title="Classical book notation only">Classic</button>
+      <button type="button" data-mode-val="coach" data-i18n="modeCoach" data-i18n-title="modeCoachTitle" title="Coaching badges and board overlays">Coach</button>
+    </div>
     <div class="theme-seg" id="theme-seg" role="group" aria-label="Theme">
       <button type="button" data-theme-val="system" data-i18n="themeSystem" data-i18n-title="themeSystemTitle" title="System theme">Auto</button>
       <button type="button" data-theme-val="dark" data-i18n="themeDark" data-i18n-title="themeDarkTitle" title="Dark theme">Dark</button>
@@ -91,7 +95,10 @@
         <div class="player-bar" id="player-top" hidden></div>
         <div class="board-shell" id="board-shell">
           <div class="coords-out coords-ranks" id="coords-ranks"></div>
-          <div id="board"></div>
+          <div class="board-wrap">
+            <div id="board"></div>
+            <div class="board-badges" id="board-badges"></div>
+          </div>
           <div class="coords-out-spacer"></div>
           <div class="coords-out coords-files" id="coords-files"></div>
         </div>

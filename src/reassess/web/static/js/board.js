@@ -1,5 +1,8 @@
-import {START_FEN, PIECE_CLASS, FILES, resolveMoveVisual} from "./config.js";
-import {state, el} from "./state.js";
+import {START_FEN, PIECE_CLASS, FILES, BAD_CLASSES, resolveMoveVisual} from "./config.js";
+import {state, el, t} from "./state.js";
+import {createBadgeSvg} from "./badge-icons.js";
+
+const SQUARE_RE = /^[a-h][1-8]$/;
 
 function squareToRC(sq) {
     if (!sq || sq.length < 2) return null;
@@ -120,9 +123,13 @@ function appendInsideOrSquareCoords(frag) {
     }
 }
 
-function buildArrowSvg(arrowUci) {
-    if (!state.showArrows || !arrowUci) return null;
-    const mv = uciToMove(arrowUci);
+function buildArrowSvg(arrowSpec) {
+    if (!state.showArrows || !arrowSpec) return null;
+    const uci = typeof arrowSpec === "string" ? arrowSpec : arrowSpec.uci;
+    const kind = typeof arrowSpec === "string" ? "refutation" : (arrowSpec.kind || "refutation");
+    if (!uci) return null;
+
+    const mv = uciToMove(uci);
     if (!mv) return null;
 
     const fromV = visualRC(mv.from.row, mv.from.col);
@@ -145,14 +152,18 @@ function buildArrowSvg(arrowUci) {
     const startX = x1 + ux * 14;
     const startY = y1 + uy * 14;
 
+    const isMiss = kind === "miss";
+    const markerId = isMiss ? "miss-head" : "refutation-head";
+    const color = isMiss ? "var(--arrow-miss)" : "var(--arrow-refutation)";
+
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 800 800");
-    svg.setAttribute("class", "arrows");
+    svg.setAttribute("class", `arrows arrows--${kind}`);
 
     const defs = document.createElementNS(ns, "defs");
     const marker = document.createElementNS(ns, "marker");
-    marker.setAttribute("id", "refutation-head");
+    marker.setAttribute("id", markerId);
     marker.setAttribute("markerWidth", "4");
     marker.setAttribute("markerHeight", "4");
     marker.setAttribute("refX", "2.4");
@@ -161,7 +172,7 @@ function buildArrowSvg(arrowUci) {
 
     const poly = document.createElementNS(ns, "polygon");
     poly.setAttribute("points", "0 0, 4 2, 0 4");
-    poly.setAttribute("fill", "rgba(229, 57, 53, 0.88)");
+    poly.setAttribute("fill", color);
     marker.appendChild(poly);
     defs.appendChild(marker);
     svg.appendChild(defs);
@@ -171,40 +182,149 @@ function buildArrowSvg(arrowUci) {
     line.setAttribute("y1", String(startY));
     line.setAttribute("x2", String(endX));
     line.setAttribute("y2", String(endY));
-    line.setAttribute("stroke", "rgba(229, 57, 53, 0.88)");
-    line.setAttribute("stroke-width", "14");
+    line.setAttribute("stroke", color);
+    line.setAttribute("stroke-width", "13");
     line.setAttribute("stroke-linecap", "round");
-    line.setAttribute("marker-end", "url(#refutation-head)");
+    line.setAttribute("marker-end", `url(#${markerId})`);
     svg.appendChild(line);
 
     return svg;
 }
 
-function buildMoveBadge(uci, ply, hasAnim) {
-  if (!uci || !ply) return null;
-  const { primary } = resolveMoveVisual(ply);
-  if (!primary || !primary.glyph) return null;
-
-  const mv = uciToMove(uci);
-  if (!mv) return null;
-
-  const { r: vr, c: vc } = visualRC(mv.to.row, mv.to.col);
-  const xPct = vc === 7 ? 97.25 : (vc + 1) * 12.5 - 0.4;
-  const yPct = vr === 0 ? 2.75 : vr * 12.5 + 0.4;
-
-  const badge = document.createElement("span");
-  badge.className = `move-badge ${primary.cls}`;
-  badge.textContent = primary.glyph;
-  badge.setAttribute("aria-hidden", "true");
-  badge.style.left = `${xPct}%`;
-  badge.style.top = `${yPct}%`;
-  if (hasAnim) {
-    badge.style.animationDelay = "110ms";
-  }
-  return badge;
+function collectSquaresFromField(raw, out) {
+    if (!raw) return;
+    if (Array.isArray(raw)) {
+        for (const item of raw) {
+            if (typeof item === "string") {
+                const sq = item.trim().toLowerCase();
+                if (SQUARE_RE.test(sq)) out.push(sq);
+            }
+        }
+    } else if (typeof raw === "string") {
+        for (const part of raw.split(/[\s,]+/)) {
+            const sq = part.trim().toLowerCase();
+            if (SQUARE_RE.test(sq)) out.push(sq);
+        }
+    }
 }
 
-export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = null, ply = null) {
+function buildNoteSquaresSvg(ply, lastUci) {
+    if (!state.showArrows || state.displayMode !== "coach") return null;
+    if (!ply || !Array.isArray(ply.notes) || ply.notes.length === 0) return null;
+
+    const exclude = new Set();
+    if (lastUci && lastUci.length >= 4) {
+        exclude.add(lastUci.slice(0, 2).toLowerCase());
+        exclude.add(lastUci.slice(2, 4).toLowerCase());
+    }
+
+    const found = [];
+    const seen = new Set();
+    for (const note of ply.notes) {
+        if (!note || note.impact !== "positive") continue;
+        const details = note.details;
+        if (!details || typeof details !== "object") continue;
+
+        const candidates = [];
+        collectSquaresFromField(details.square, candidates);
+        collectSquaresFromField(details.squares, candidates);
+
+        for (const sq of candidates) {
+            if (exclude.has(sq) || seen.has(sq)) continue;
+            seen.add(sq);
+            found.push(sq);
+            if (found.length >= 3) break;
+        }
+        if (found.length >= 3) break;
+    }
+
+    if (found.length === 0) return null;
+
+    const badges = Array.isArray(ply.badges) ? ply.badges : [];
+    let tint = "positional";
+    if (badges.includes("tactical")) tint = "tactical";
+    else if (badges.includes("positional")) tint = "positional";
+    else if (badges.includes("resource")) tint = "resource";
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 800 800");
+    svg.setAttribute("class", "sq-overlays");
+
+    for (const sq of found) {
+        const rc = squareToRC(sq);
+        if (!rc) continue;
+        const {r: vr, c: vc} = visualRC(rc.row, rc.col);
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", String(vc * 100 + 6));
+        rect.setAttribute("y", String(vr * 100 + 6));
+        rect.setAttribute("width", "88");
+        rect.setAttribute("height", "88");
+        rect.setAttribute("rx", "12");
+        rect.setAttribute("class", `sq-overlay-rect ${tint}`);
+        svg.appendChild(rect);
+    }
+
+    return svg;
+}
+
+function humanizeNoteCode(code) {
+    if (!code || typeof code !== "string") return "";
+    const words = code.replace(/_/g, " ").trim();
+    if (!words) return "";
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function buildBadgeTooltip(primary, ply) {
+    const label = t(primary.labelKey);
+    if (!ply) return label;
+
+    if ((primary.key === "miss" || BAD_CLASSES.has(ply.classification)) && ply.best_move) {
+        return `${label} · Best: ${ply.best_move}`;
+    }
+
+    if (Array.isArray(ply.notes) && ply.notes.length > 0) {
+        const preferred =
+            ply.notes.find((n) => n && n.impact === "positive" && n.code) ||
+            ply.notes.find((n) => n && n.code);
+        if (preferred) {
+            const reason = humanizeNoteCode(preferred.code);
+            if (reason) return `${label} · ${reason}`;
+        }
+    }
+
+    return label;
+}
+
+function buildMoveBadge(uci, ply, hasAnim) {
+    if (!uci || !ply) return null;
+    const {primary} = resolveMoveVisual(ply, state.displayMode);
+    if (!primary) return null;
+
+    const svg = createBadgeSvg(primary.key, {size: 24, className: "move-badge-svg"});
+    if (!svg) return null;
+
+    const mv = uciToMove(uci);
+    if (!mv) return null;
+
+    const {r: vr, c: vc} = visualRC(mv.to.row, mv.to.col);
+    const xPct = (vc + 1) * 12.5 - 0.5;
+    const yPct = vr * 12.5 + 0.5;
+
+    const badge = document.createElement("span");
+    badge.className = `move-badge ${primary.cls}`;
+    badge.title = buildBadgeTooltip(primary, ply);
+    badge.setAttribute("aria-label", badge.title);
+    badge.style.left = `${xPct}%`;
+    badge.style.top = `${yPct}%`;
+    if (hasAnim) {
+        badge.style.animationDelay = "110ms";
+    }
+    badge.appendChild(svg);
+    return badge;
+}
+
+export function renderBoard(fen, lastUci = null, animInfo = null, arrowSpec = null, ply = null) {
     renderOutsideCoords();
 
     const boardPart = (fen || START_FEN).split(" ")[0];
@@ -221,6 +341,11 @@ export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = nul
             hl.style.transform = squareTransform(sq.row, sq.col);
             frag.appendChild(hl);
         }
+    }
+
+    const noteSqSvg = buildNoteSquaresSvg(ply, lastUci);
+    if (noteSqSvg) {
+        frag.appendChild(noteSqSvg);
     }
 
     for (let row = 0; row < 8; row++) {
@@ -252,17 +377,21 @@ export function renderBoard(fen, lastUci = null, animInfo = null, arrowUci = nul
 
     appendInsideOrSquareCoords(frag);
 
-    const arrowSvg = buildArrowSvg(arrowUci);
+    const arrowSvg = buildArrowSvg(arrowSpec);
     if (arrowSvg) {
         frag.appendChild(arrowSvg);
     }
 
-    const badgeEl = buildMoveBadge(lastUci, ply, animatedPieces.length > 0);
-    if (badgeEl) {
-        frag.appendChild(badgeEl);
-    }
-
     el.board.replaceChildren(frag);
+
+    if (el.boardBadges) {
+        const badgeEl = buildMoveBadge(lastUci, ply, animatedPieces.length > 0);
+        if (badgeEl) {
+            el.boardBadges.replaceChildren(badgeEl);
+        } else {
+            el.boardBadges.replaceChildren();
+        }
+    }
 
     if (animatedPieces.length > 0) {
         void el.board.offsetWidth;

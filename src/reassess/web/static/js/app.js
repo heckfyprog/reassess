@@ -64,10 +64,11 @@ function applyLanguage(lang) {
 
   if (state.analysis) {
     renderCurrentPly(null);
+    renderGameSummary();
   }
 }
 
-function initPrefs() {
+function initPrefs(onDisplayModeChange) {
   const savedLang = localStorage.getItem("reassess-lang");
   if (savedLang && I18N[savedLang]) {
     state.lang = savedLang;
@@ -77,6 +78,30 @@ function initPrefs() {
     localStorage.setItem("reassess-lang", el.lang.value);
     applyLanguage(el.lang.value);
   });
+
+  const applyDisplayMode = (mode, rerender = true) => {
+    state.displayMode = mode === "classic" ? "classic" : "coach";
+    if (el.modeSeg) {
+      for (const btn of el.modeSeg.querySelectorAll("button")) {
+        btn.classList.toggle("active", btn.dataset.modeVal === state.displayMode);
+      }
+    }
+    if (rerender && typeof onDisplayModeChange === "function") {
+      onDisplayModeChange();
+    }
+  };
+
+  const savedMode = localStorage.getItem("reassess-mode");
+  applyDisplayMode(savedMode || "coach", false);
+  if (el.modeSeg) {
+    for (const btn of el.modeSeg.querySelectorAll("button")) {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.modeVal || "coach";
+        localStorage.setItem("reassess-mode", val);
+        applyDisplayMode(val, true);
+      });
+    }
+  }
 
   const savedTheme = localStorage.getItem("reassess-theme");
   applyTheme(savedTheme || "system");
@@ -386,7 +411,15 @@ export function startApp(hooks = {}) {
     }
   });
 
-  initPrefs();
+  initPrefs(() => {
+    if (!state.analysis) return;
+    renderMoves(goToPly);
+    hooks.onMovesRendered?.(state.analysis);
+    renderCurrentPly(null);
+    renderGameSummary();
+    setAnalysisData(state.analysis.plies);
+    setCurrentPly(state.plyIndex);
+  });
   initPgnDropzone();
   renderCurrentPly(null);
 

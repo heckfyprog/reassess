@@ -11,10 +11,12 @@ export const state = {
     analysisSide: "white",
     lang: "en",
     theme: "system",
+    displayMode: "coach",
 };
 
 export const el = {
     lang: document.getElementById("lang"),
+    modeSeg: document.getElementById("mode-seg"),
     themeSeg: document.getElementById("theme-seg"),
     sideSeg: document.getElementById("side-seg"),
     pgnBox: document.getElementById("pgn-box"),
@@ -33,6 +35,7 @@ export const el = {
     coordsRanks: document.getElementById("coords-ranks"),
     coordsFiles: document.getElementById("coords-files"),
     board: document.getElementById("board"),
+    boardBadges: document.getElementById("board-badges"),
     evalChart: document.getElementById("eval-chart"),
     gameSummary: document.getElementById("game-summary"),
     evalBar: document.getElementById("eval-bar"),

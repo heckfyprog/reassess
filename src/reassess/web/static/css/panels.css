@@ -247,9 +247,10 @@ textarea:focus {
   margin-left: 1px;
 }
 
-#moves li .move-glyph.is-book {
+#moves li .move-badge-svg-sm {
+  display: inline-block;
+  vertical-align: -2px;
   margin-left: 4px;
-  font-size: 13px;
 }
 
 #moves li .move-badge-dot {
@@ -308,12 +309,18 @@ textarea:focus {
 .badge-chip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  gap: 5px;
+  padding: 2px 8px 2px 5px;
   border-radius: var(--radius-pill);
   font-size: 11.5px;
   font-weight: 700;
   line-height: 1.25;
   border: 1px solid transparent;
+}
+
+.badge-chip-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 .badge-chip.badge-brilliant {

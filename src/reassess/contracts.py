@@ -119,6 +119,7 @@ def serialize_game_analysis(analysis: GameAnalysis) -> dict[str, Any]:
                 "classification": str(pa.classification),
                 "badges": [str(b) for b in pa.badges],
                 "best_move": best_move_san,
+                "best_move_uci": pa.engine.best_move if pa.engine is not None else None,
                 "best_pv": best_pv_san,
                 "best_pv_uci": list(pa.engine.best_pv[:6]) if pa.engine is not None else [],
                 "refutation_prob": pa.human.refutation_prob if pa.human is not None else None,

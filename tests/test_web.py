@@ -212,6 +212,7 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
     assert ply1["clock_text"] == "3:32"
     assert ply1["eval_text"] == "+0.2"
     assert ply1["classification"] == "good"
+    assert ply1["best_move_uci"] is None
     assert data["plies"][1]["clock_text"] is None
 
     ply3 = data["plies"][2]
@@ -220,6 +221,7 @@ def test_analyze_valid_pgn_serializes_analysis() -> None:
     assert ply3["san"] == "Qh5"
     assert ply3["classification"] == "inaccuracy"
     assert ply3["best_move"] == "Nf3"
+    assert ply3["best_move_uci"] == "g1f3"
     assert ply3["best_pv"] == ["g6", "Qf3"]
     assert ply3["best_pv_uci"] == ["g7g6", "h5f3"]
     assert ply3["eval_after"] == -50

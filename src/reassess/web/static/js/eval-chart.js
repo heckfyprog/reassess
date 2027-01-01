@@ -1,5 +1,5 @@
 import { BAD_CLASSES, MOVE_CLASS_META, resolveMoveVisual } from "./config.js";
-import { t } from "./state.js";
+import { state, t } from "./state.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VB_W = 600;
@@ -190,7 +190,7 @@ function updateTooltip(chartIdx, clientX) {
       tooltip.appendChild(metaSpan);
     }
 
-    const { badges } = resolveMoveVisual(ply);
+    const { badges } = resolveMoveVisual(ply, state.displayMode);
     for (const b of badges) {
       appendSep();
       const badgeSpan = document.createElement("span");
@@ -416,7 +416,7 @@ export function setAnalysisData(plies) {
     const evalVal = typeof ply.eval_after === "number" ? ply.eval_after : chartState.evals[chartIdx];
     if (evalVal === undefined) continue;
 
-    const { primary } = resolveMoveVisual(ply);
+    const { primary } = resolveMoveVisual(ply, state.displayMode);
     const markerCls =
       primary && primary.key === "miss"
         ? `eval-marker ${ply.classification} badge-miss`
