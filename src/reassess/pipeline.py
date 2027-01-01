@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import chess
 
+from reassess.commentary.badges import MoveBadge, detect_badges
 from reassess.engines.book import STARTING_KEY, is_book_position, position_key
 from reassess.engines.maia import analyze_maia
 from reassess.engines.models import MaiaLayer, MoveClass, StockfishLayer
@@ -23,6 +24,7 @@ class PlyAnalysis:
     strategy: StrategyLayer | None
     practical_loss: float
     classification: MoveClass
+    badges: tuple[MoveBadge, ...] = ()
     comment: str | None = None
 
 
@@ -109,6 +111,18 @@ def analyze_game(
             strategy_layer[i] if i < len(strategy_layer) else StrategyLayer(ply_number=ply.number)
         )
 
+        badges = detect_badges(
+            ply=ply,
+            classification=classifications[i],
+            practical_loss=practical_losses[i],
+            sf=sf,
+            tactics=tactics,
+            strategy=strategy,
+            prev_ply=record.plies[i - 1] if i > 0 else None,
+            prev_classification=classifications[i - 1] if i > 0 else None,
+            prev_tactics=ply_analysis[-1].tactics if ply_analysis else None,
+        )
+
         ply_analysis.append(
             PlyAnalysis(
                 ply_number=ply.number,
@@ -118,6 +132,7 @@ def analyze_game(
                 strategy=strategy,
                 practical_loss=practical_losses[i],
                 classification=classifications[i],
+                badges=badges,
                 comment=None,
             )
         )
