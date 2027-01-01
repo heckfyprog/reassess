@@ -3,7 +3,7 @@ import chess.engine
 import pytest
 
 from reassess.engines import stockfish
-from reassess.engines.models import PositionEval
+from reassess.engines.models import PositionEval, PvLine
 from reassess.engines.stockfish import (
     MATE_SCORE,
     analyze_stockfish,
@@ -70,7 +70,7 @@ class TestAnalyzeStockfish:
 
         assert analyze_stockfish(record) == ()
 
-    def test_uses_eval_pv_and_overrides_from_refuting_moves_when_available(
+    def test_uses_multipv2_and_refines_candidates_with_multipv3(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         record = parse_pgn("1. e4 e5 *\n")
@@ -82,45 +82,62 @@ class TestAnalyzeStockfish:
             def __exit__(self, *_args: object) -> None:
                 return None
 
-        eval_results = iter(
+        pass1_results = iter(
             [
-                (20, ("e2e4",)),  # initial position before ply 1
-                (15, ("e7e5", "g1f3")),  # after 1. e4 (small win_loss)
-                (500, ("d1h5",)),  # after 1... e5 (large win_loss for black)
+                PositionEval(
+                    eval_cp=20,
+                    best_pv=("e2e4",),
+                    lines=(PvLine(20, ("e2e4",)), PvLine(15, ("d2d4",))),
+                ),
+                PositionEval(
+                    eval_cp=15,
+                    best_pv=("c7c5", "g1f3"),
+                    lines=(PvLine(15, ("c7c5", "g1f3")), PvLine(20, ("e7e6",))),
+                ),
+                PositionEval(
+                    eval_cp=500,
+                    best_pv=("d1h5",),
+                    lines=(PvLine(500, ("d1h5",)), PvLine(420, ("g1f3",))),
+                ),
             ]
         )
-        refuting_calls: list[str] = []
+        mpv3_calls: list[str] = []
 
         def fake_eval_fen(
-            _sf: object, _fen: str, _limit: chess.engine.Limit
-        ) -> tuple[int, tuple[str, ...]]:
-            return next(eval_results)
-
-        def fake_find_refuting(
             _sf: object,
-            fen_after: str,
-            _eval_before: int,
-            _win_loss: float,
-            _is_white: bool,
+            board: chess.Board,
             _limit: chess.engine.Limit,
-        ) -> tuple[tuple[str, ...], tuple[str, ...]]:
-            refuting_calls.append(fen_after)
-            return (("d1h5", "g7g6"), ("d1h5", "g7g6", "h5e5"))
+            multipv: int = 2,
+        ) -> PositionEval:
+            if multipv == 3:
+                mpv3_calls.append(board.fen())
+                return PositionEval(
+                    eval_cp=500,
+                    best_pv=("d1h5", "g7g6", "h5e5"),
+                    lines=(
+                        PvLine(500, ("d1h5", "g7g6", "h5e5")),
+                        PvLine(420, ("g1f3", "b8c6")),
+                        PvLine(50, ("a2a3",)),
+                    ),
+                )
+            return next(pass1_results)
 
         monkeypatch.setattr(chess.engine.SimpleEngine, "popen_uci", lambda _path: DummyEngine())
         monkeypatch.setattr(stockfish, "_eval_fen", fake_eval_fen)
-        monkeypatch.setattr(stockfish, "_find_refuting_moves", fake_find_refuting)
 
         layers = analyze_stockfish(record, depth=6)
 
         assert len(layers) == 2
-        assert len(refuting_calls) == 1
-        assert layers[0].best_pv == ("e7e5", "g1f3")
+        assert mpv3_calls == [record.plies[1].fen_after]
+        assert layers[0].win_loss == 0.0
+        assert layers[0].best_move == "e2e4"
+        assert layers[0].best_pv == ("c7c5", "g1f3")
         assert layers[0].refuting_moves == ()
+        assert layers[1].best_move == "c7c5"
         assert layers[1].best_pv == ("d1h5", "g7g6", "h5e5")
-        assert layers[1].refuting_moves == ("d1h5", "g7g6")
+        assert layers[1].refuting_moves == ("d1h5", "g1f3")
 
-    def test_clears_refuting_moves_when_mpv_returns_empty_best_pv(
+    def test_keeps_pass1_eval_when_multipv3_returns_empty_lines(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         record = parse_pgn("1. e4 *\n")
@@ -132,26 +149,39 @@ class TestAnalyzeStockfish:
             def __exit__(self, *_args: object) -> None:
                 return None
 
-        eval_results = iter(
+        pass1_results = iter(
             [
-                (20, ("e2e4",)),
-                (-500, ("e7e5", "g1f3")),
+                PositionEval(
+                    eval_cp=20,
+                    best_pv=("d2d4",),
+                    lines=(PvLine(20, ("d2d4",)), PvLine(10, ("c2c4",))),
+                ),
+                PositionEval(
+                    eval_cp=-500,
+                    best_pv=("e7e5", "g1f3"),
+                    lines=(PvLine(-500, ("e7e5", "g1f3")),),
+                ),
             ]
         )
 
+        def fake_eval_fen(
+            _sf: object,
+            _board: chess.Board,
+            _limit: chess.engine.Limit,
+            multipv: int = 2,
+        ) -> PositionEval:
+            if multipv == 3:
+                return PositionEval(eval_cp=0)
+            return next(pass1_results)
+
         monkeypatch.setattr(chess.engine.SimpleEngine, "popen_uci", lambda _path: DummyEngine())
-        monkeypatch.setattr(stockfish, "_eval_fen", lambda _sf, _fen, _limit: next(eval_results))
-        monkeypatch.setattr(
-            stockfish,
-            "_find_refuting_moves",
-            lambda *_args: (("d7d5",), ()),
-        )
+        monkeypatch.setattr(stockfish, "_eval_fen", fake_eval_fen)
 
         layers = analyze_stockfish(record, depth=6)
 
         assert len(layers) == 1
         assert layers[0].best_pv == ("e7e5", "g1f3")
-        assert layers[0].refuting_moves == ()
+        assert layers[0].refuting_moves == ("e7e5",)
 
 
 class TestBuildStockfishLayer:
@@ -175,8 +205,9 @@ class TestBuildStockfishLayer:
         assert len(layers) == 1
         assert layers[0].cp_loss == 0
         assert layers[0].win_loss == 0.0
-        assert layers[0].best_pv == ()
-        assert layers[0].best_move is None
+        assert layers[0].best_move == "e2e4"
+        assert layers[0].best_pv == ("e7e5",)
+        assert layers[0].refuting_moves == ()
 
     def test_sanitizes_pv_refuting_and_best_move_on_inaccuracy(self) -> None:
         record = parse_pgn("1. f3 *\n")
@@ -208,6 +239,118 @@ class TestBuildStockfishLayer:
         layers = build_stockfish_layer(record, evals)
 
         assert layers[0].refuting_moves == ("e7e5",)
+
+    def test_selects_refuting_moves_from_multipv_lines(self) -> None:
+        record = parse_pgn("1. f3 *\n")
+        evals = [
+            PositionEval(eval_cp=20, best_pv=("e2e4",)),
+            PositionEval(
+                eval_cp=-400,
+                lines=(
+                    PvLine(-400, ("e7e5", "g2g4")),
+                    PvLine(-330, ("d7d5", "e2e4")),
+                    PvLine(-20, ("a7a6",)),
+                ),
+            ),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+
+        assert layers[0].best_pv == ("e7e5", "g2g4")
+        assert layers[0].refuting_moves == ("e7e5", "d7d5")
+
+    def test_detects_sharp_position_from_multipv_gap(self) -> None:
+        record = parse_pgn("1. e4 e5 *\n")
+        evals = [
+            PositionEval(
+                eval_cp=250,
+                best_pv=("e2e4",),
+                lines=(PvLine(250, ("e2e4",)), PvLine(0, ("d2d4",))),
+            ),
+            PositionEval(
+                eval_cp=0,
+                best_pv=("e7e5",),
+                lines=(PvLine(0, ("e7e5",)), PvLine(250, ("a7a6",))),
+            ),
+            PositionEval(eval_cp=0, best_pv=("g1f3",)),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+
+        assert layers[0].second_eval_before == 0
+        assert layers[0].pv_gap_win is not None
+        assert layers[0].pv_gap_win > 20.0
+        assert layers[0].is_sharp is True
+
+        assert layers[1].second_eval_before == 250
+        assert layers[1].pv_gap_win is not None
+        assert layers[1].pv_gap_win > 20.0
+        assert layers[1].is_sharp is True
+
+    def test_sharpness_filters_already_won_and_hopeless_positions(self) -> None:
+        record = parse_pgn("1. e4 *\n")
+        won_evals = [
+            PositionEval(
+                eval_cp=MATE_SCORE,
+                best_pv=("e2e4",),
+                lines=(PvLine(MATE_SCORE, ("e2e4",)), PvLine(500, ("d2d4",))),
+            ),
+            PositionEval(eval_cp=MATE_SCORE),
+        ]
+        lost_evals = [
+            PositionEval(
+                eval_cp=-400,
+                best_pv=("e2e4",),
+                lines=(PvLine(-400, ("e2e4",)), PvLine(-MATE_SCORE, ("d2d4",))),
+            ),
+            PositionEval(eval_cp=-400),
+        ]
+
+        won = build_stockfish_layer(record, won_evals)[0]
+        lost = build_stockfish_layer(record, lost_evals)[0]
+
+        assert won.pv_gap_win is not None and won.pv_gap_win >= 12.0
+        assert won.is_sharp is False
+        assert lost.pv_gap_win is not None and lost.pv_gap_win >= 12.0
+        assert lost.is_sharp is False
+
+    def test_sharpness_ignores_obvious_recapture_on_same_square(self) -> None:
+        record = parse_pgn("1. e4 d5 2. exd5 Qxd5 *\n")
+        evals = [
+            PositionEval(eval_cp=20, best_pv=("e2e4",)),
+            PositionEval(eval_cp=20, best_pv=("d7d5",)),
+            PositionEval(eval_cp=20, best_pv=("e4d5",)),
+            PositionEval(
+                eval_cp=0,
+                best_pv=("d8d5",),
+                lines=(PvLine(0, ("d8d5",)), PvLine(350, ("g8f6",))),
+            ),
+            PositionEval(eval_cp=0, best_pv=("b1c3",)),
+        ]
+
+        layers = build_stockfish_layer(record, evals)
+        recapture = layers[3]
+
+        assert recapture.best_move == "d8d5"
+        assert recapture.pv_gap_win is not None and recapture.pv_gap_win >= 12.0
+        assert recapture.is_sharp is False
+
+    def test_forced_single_legal_move_is_not_sharp(self) -> None:
+        record = parse_pgn('[FEN "7k/8/8/8/8/8/6P1/r6K w - - 0 1"]\n\n1. Kh2 *\n')
+        evals = [
+            PositionEval(
+                eval_cp=-500,
+                best_pv=("h1h2",),
+                lines=(PvLine(-500, ("h1h2",)),),
+            ),
+            PositionEval(eval_cp=-500),
+        ]
+
+        layer = build_stockfish_layer(record, evals)[0]
+
+        assert layer.second_eval_before is None
+        assert layer.pv_gap_win is None
+        assert layer.is_sharp is False
 
     def test_terminal_checkmate_and_stalemate_override_eval_after(self) -> None:
         # Fool's mate: 1. f3 e5 2. g4 Qh4#

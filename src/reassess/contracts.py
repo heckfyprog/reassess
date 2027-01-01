@@ -115,6 +115,11 @@ def serialize_game_analysis(analysis: GameAnalysis) -> dict[str, Any]:
                 "win_percent": win_percent,
                 "cp_loss": pa.engine.cp_loss if pa.engine is not None else 0,
                 "win_loss": pa.engine.win_loss if pa.engine is not None else 0.0,
+                "second_eval_before": pa.engine.second_eval_before
+                if pa.engine is not None
+                else None,
+                "pv_gap_win": pa.engine.pv_gap_win if pa.engine is not None else None,
+                "is_sharp": pa.engine.is_sharp if pa.engine is not None else False,
                 "practical_loss": pa.practical_loss,
                 "classification": str(pa.classification),
                 "badges": [str(b) for b in pa.badges],
